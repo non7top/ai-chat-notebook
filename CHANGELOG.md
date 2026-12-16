@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/non7top/ai-chat-notebook/compare/v0.4.1...v0.4.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** make dependency bumps release-worthy ([e3aa755](https://github.com/non7top/ai-chat-notebook/commit/e3aa755eb7a13ed41e9695f2ef5502b5f99f6150))
+* **deps:** make dependency bumps release-worthy ([68b7376](https://github.com/non7top/ai-chat-notebook/commit/68b737637f774c1990377f684f0ba6a270be88e9))
+
 ## [0.4.1](https://github.com/non7top/ai-chat-notebook/compare/v0.4.0...v0.4.1) (2026-10-29)
 
 
