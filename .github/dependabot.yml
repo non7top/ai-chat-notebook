@@ -4,18 +4,14 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    # "chore" for both — a dependency bump isn't reliably just a "fix"
-    # (could carry breaking changes or capability we now rely on), and
-    # there's no static way to have Dependabot self-report severity. A
-    # human decides if a given bump actually warrants a real release,
-    # rather than every bump silently triggering one.
+    # "deps" is a visible changelog section, so a bump opens a release PR.
     commit-message:
-      prefix: "chore(ci)"
-      prefix-development: "chore(ci)"
+      prefix: "deps"
+      prefix-development: "deps"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "chore(ci)"
+      prefix: "deps"
