@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.3](https://github.com/non7top/ai-chat-notebook/compare/v0.4.2...v0.4.3) (2026-12-25)
+
+
+### Dependencies
+
+* bump @biomejs/biome from 2.6.3 to 2.6.11 ([477070a](https://github.com/non7top/ai-chat-notebook/commit/477070aa2691a59722feb988cdc9bfa031f682af))
+* bump @types/node from 26.6.4 to 26.6.12 ([24baa21](https://github.com/non7top/ai-chat-notebook/commit/24baa2186dca5a5ff6f9572576ce39b7496b43b8))
+* bump electron from 45.0.0 to 45.7.0 ([316149c](https://github.com/non7top/ai-chat-notebook/commit/316149ccde6cb436475e76b8eea551d84ec22afc))
+* bump electron-builder from 26.15.3 to 26.18.0 ([fd88ea1](https://github.com/non7top/ai-chat-notebook/commit/fd88ea1c1037d69c4051ccc1b119afa670ac2519))
+* bump vite from 8.3.4 to 8.4.2 ([18683de](https://github.com/non7top/ai-chat-notebook/commit/18683de41e3a5d77f87df5cd126bd36979cb72f8))
+
 ## [0.4.2](https://github.com/non7top/ai-chat-notebook/compare/v0.4.1...v0.4.2) (2026-12-16)
 
 
