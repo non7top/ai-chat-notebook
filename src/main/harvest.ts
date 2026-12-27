@@ -9,11 +9,13 @@ import {
   reloadAiMode,
 } from './aiModeView';
 import { assetHref, storeImage } from './assets';
+import { loadAttachments } from './attach';
 import { rewriteImageSources } from '../shared/rewriteImages.ts';
 import {
   ensureHistorySidebarOpen,
   readAnswerState,
   submitPrompt,
+  attachFiles,
   recycleHistorySidebar,
   readPageKind,
   PageNotAiModeError,
@@ -2053,11 +2055,17 @@ export interface Answer {
 const pause = () => new Promise((resolve) => setTimeout(resolve, 500));
 
 /** Sends a prompt, to a new conversation or a saved one, and stores what comes back. */
-export async function askInPanel(prompt: string, chatId?: number): Promise<Answer> {
+export async function askInPanel(
+  prompt: string,
+  chatId?: number,
+  files: string[] = [],
+): Promise<Answer> {
   refuseWhileAsking();
   if (running || capturing || syncRunning) {
     throw new Error('The app is busy reading threads; try again when it finishes');
   }
+  // Read before the panel is touched, so a bad path costs nothing.
+  const attachments = loadAttachments(files);
   asking = true;
   let id = chatId;
   try {
@@ -2086,6 +2094,7 @@ export async function askInPanel(prompt: string, chatId?: number): Promise<Answe
     if (start.captcha || !start.composer) {
       throw new Error('Google wants a sign-in or a check: finish it in the app, then retry');
     }
+    await attachFiles(attachments);
     await submitPrompt(prompt);
 
     const deadline = Date.now() + ANSWER_TIMEOUT_MS;

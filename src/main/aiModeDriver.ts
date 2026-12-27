@@ -1,5 +1,6 @@
 import type { WebContents, WebFrameMain } from 'electron';
 import { getAiModeNavState, getAiModeWebContents } from './aiModeView';
+import type { Attachment } from './attach';
 
 // Google AI Mode page structure, confirmed by hand against a live signed-in
 // session over CDP on 2026-08-21 (app 0.2.1, Chrome 150). Recorded here
@@ -1399,6 +1400,36 @@ async function pressEnter(webContents: WebContents): Promise<void> {
   webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
 }
 
+/** Puts files on the prompt being written; submitPrompt waits for the upload. */
+export async function attachFiles(files: Attachment[]): Promise<void> {
+  if (files.length === 0) return;
+  // The page only creates its file inputs once this menu has been opened.
+  await run(
+    `(async () => {
+      const menu = [...document.querySelectorAll('button[aria-label="Add files, tools, and select a model"]')]
+        .find(${VISIBLE});
+      if (!menu) return { ok: false, error: 'No attach menu on the page' };
+      menu.click();
+      await new Promise((r) => setTimeout(r, 800));
+      const files = ${JSON.stringify(files)};
+      const images = files.every((f) => f.mime.startsWith('image/'));
+      const input = [...document.querySelectorAll('input[type=file]')]
+        .find((i) => (images ? i.accept.includes('image/') : i.accept === ''));
+      if (!input) return { ok: false, error: 'The page offers no way to attach these files' };
+      const data = new DataTransfer();
+      for (const f of files) {
+        const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+        data.items.add(new File([bytes], f.name, { type: f.mime }));
+      }
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      document.body.click();
+      return { ok: true };
+    })()`,
+    60_000,
+  );
+}
+
 /** Types a prompt into the panel and sends it, by Enter or by clicking Send. */
 export async function submitPrompt(prompt: string): Promise<void> {
   const webContents = getAiModeWebContents();
@@ -1423,11 +1454,11 @@ export async function submitPrompt(prompt: string): Promise<void> {
     await wait(300, 700);
   }
 
-  // Send appears only once the page has seen the text.
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  // Send appears once the page has seen the text, and is disabled during an upload.
+  for (let attempt = 0; attempt < 240; attempt += 1) {
     const { at } = await run<{ at: { x: number; y: number } | null }>(`(() => {
       const send = [...document.querySelectorAll('button[aria-label="Send"]')].find(${VISIBLE});
-      if (!send) return { ok: true, at: null };
+      if (!send || send.disabled || send.ariaDisabled === 'true') return { ok: true, at: null };
       const r = send.getBoundingClientRect();
       const spot = () => 0.3 + Math.random() * 0.4;
       return { ok: true, at: { x: r.x + r.width * spot(), y: r.y + r.height * spot() } };
@@ -1443,5 +1474,5 @@ export async function submitPrompt(prompt: string): Promise<void> {
     }
     await wait(250, 250);
   }
-  throw new Error('The Send button never appeared; nothing was sent');
+  throw new Error('Send never became ready; nothing was sent');
 }

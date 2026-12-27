@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { loadAttachments } from '../src/main/attach.ts';
 import * as db from '../src/main/db.ts';
 import { readMcpConfig, startMcpServer, writeMcpConfig } from '../src/main/mcpServer.ts';
 
@@ -30,8 +31,8 @@ writeMcpConfig(dir, { ...fresh, enabled: true });
 check('setting and token survive a restart', readMcpConfig(dir), { ...fresh, enabled: true });
 
 const asked: unknown[] = [];
-const server = await startMcpServer(fresh.token, PORT, async (prompt, chatId) => {
-  asked.push([prompt, chatId ?? null]);
+const server = await startMcpServer(fresh.token, PORT, async (prompt, chatId, files) => {
+  asked.push([prompt, chatId ?? null, files]);
   return { chat_id: chatId ?? 7 };
 });
 
@@ -130,11 +131,25 @@ check('a path outside the image store is refused', refused.result.isError, true)
 check('a new conversation', await call('ask', { prompt: ' hi ' }), { chat_id: 7 });
 await call('ask', { prompt: 'more', chat_id: 7 });
 check('prompt and chat id passed on', asked, [
-  ['hi', null],
-  ['more', 7],
+  ['hi', null, []],
+  ['more', 7, []],
 ]);
 const empty = await rpc('tools/call', { name: 'ask', arguments: { prompt: ' ' } });
 check('an empty prompt is refused', empty.result.isError, true);
+
+const [attached] = loadAttachments([inside]);
+check('a file is read for upload', attached, {
+  name: 'a.png',
+  mime: 'image/png',
+  data: png.toString('base64'),
+});
+let refusedRelative = false;
+try {
+  loadAttachments(['secret.png']);
+} catch {
+  refusedRelative = true;
+}
+check('a relative path is refused', refusedRelative, true);
 
 server.close();
 fs.rmSync(dir, { recursive: true, force: true });

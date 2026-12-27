@@ -94,15 +94,23 @@ interface Tool {
 }
 
 /** Drives the signed-in page, so the app supplies it. */
-export type Ask = (prompt: string, chatId?: number) => Promise<unknown>;
+export type Ask = (prompt: string, chatId?: number, files?: string[]) => Promise<unknown>;
 
 const askTool = (ask: Ask): Tool => ({
   name: 'ask',
   description:
     'Sends a prompt to Google AI Mode as the signed-in user and returns the answer, its ' +
     'links and image ids. Without chat_id it starts a new conversation; pass the returned ' +
-    'chat_id to continue it. Can generate images. One at a time.',
-  inputSchema: object({ prompt: { type: 'string' }, chat_id: integer }, ['prompt']),
+    'chat_id to continue it. Can generate images. One at a time. files uploads any files ' +
+    'to Google: give absolute Windows or /mnt/<drive>/ paths, or archive image ids.',
+  inputSchema: object(
+    {
+      prompt: { type: 'string' },
+      chat_id: integer,
+      files: { type: 'array', items: { type: 'string' } },
+    },
+    ['prompt'],
+  ),
   run: (args) => {
     const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
     if (!prompt) throw new Error('prompt must be a non-empty string');
@@ -110,7 +118,11 @@ const askTool = (ask: Ask): Tool => ({
       args.chat_id === undefined
         ? undefined
         : int(args, 'chat_id', 0, 0, Number.MAX_SAFE_INTEGER);
-    return ask(prompt, chatId);
+    const files = args.files ?? [];
+    if (!Array.isArray(files) || !files.every((f) => typeof f === 'string')) {
+      throw new Error('files must be a list of strings');
+    }
+    return ask(prompt, chatId, files);
   },
 });
 
