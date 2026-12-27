@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/non7top/ai-chat-notebook/compare/v0.4.3...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **build:** also build a portable Windows exe ([2478321](https://github.com/non7top/ai-chat-notebook/commit/2478321ae53eaad457f586b93724b7aa67a3848e))
+* **build:** portable Windows exe ([d7a538b](https://github.com/non7top/ai-chat-notebook/commit/d7a538bf8b8d17d79715e977c3fa91196fc903ca))
+* **mcp:** local MCP server over the archive ([9f118a5](https://github.com/non7top/ai-chat-notebook/commit/9f118a54382284311fd24e851088d47d277fefaf))
+* **mcp:** optional local MCP server over the archive, off by default ([faf7f06](https://github.com/non7top/ai-chat-notebook/commit/faf7f067b2b6d87085364c7c1ba60fdb663bfc82))
+
+
+### Dependencies
+
+* bump @vitejs/plugin-react from 6.3.1 to 6.4.0 ([9790c1d](https://github.com/non7top/ai-chat-notebook/commit/9790c1d875059dc67e65c636920468834c5c9599))
+* bump jsdom from 30.1.3 to 31.3.0 ([0e56b88](https://github.com/non7top/ai-chat-notebook/commit/0e56b88b4368e1580f0385d061c3df9417f9850e))
+* bump typescript from 7.0.2 to 7.1.2 ([dc885d8](https://github.com/non7top/ai-chat-notebook/commit/dc885d8c075b050c732ffb89d6d0253e50da6e9c))
+
 ## [0.4.3](https://github.com/non7top/ai-chat-notebook/compare/v0.4.2...v0.4.3) (2026-12-25)
 
 
