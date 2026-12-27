@@ -32,7 +32,7 @@ import {
 // shape over IPC, so the shared file is where it belongs.
 // Every summary shape the renderer reads over IPC lives in the shared types and
 // nowhere else. All four were declared TWICE, in this file and there, with
-// identical bodies — which is worse than two names for two things, because
+// identical bodies - which is worse than two names for two things, because
 // adding a field to the shared copy typechecks, changes nothing at runtime, and
 // gives no error to notice. That is exactly how stoppedAtKnown appeared to work
 // while doing nothing.
@@ -48,12 +48,12 @@ import type {
 
 // Driven from the main process, one scroll step per round trip, rather than as
 // a single long injected script. That is what makes progress reporting and
-// cancellation possible at all — an injected loop only reports once it is
+// cancellation possible at all - an injected loop only reports once it is
 // finished, which for ~300 threads is half a minute of apparent hang.
 const SETTLE_MS = 700;
 // How long a single scroll step may wait for Google to re-render its rows, and
 // how often to look. The ceiling exists because the bottom of the list genuinely
-// stops changing — a step that waits forever there cannot tell the end of the
+// stops changing - a step that waits forever there cannot tell the end of the
 // list from a slow page.
 const RENDER_WAIT_MS = 4000;
 const RENDER_POLL_MS = 150;
@@ -65,7 +65,7 @@ const RENDER_POLL_MS = 150;
  * TEN rows in the document: ten rows of 40px is a 400px window, and a step larger
  * than that would scroll past rows that were never rendered, losing them silently.
  *
- * Google's panel has since been rebuilt and now renders about 110 rows at once —
+ * Google's panel has since been rebuilt and now renders about 110 rows at once -
  * measured on a fresh load: scrollHeight 12224, 110 rows in the document. Against
  * a 4400px window, a 320px step is 39 steps where five would do, which is most of
  * why refreshing the list takes over a minute.
@@ -74,7 +74,7 @@ const RENDER_POLL_MS = 150;
  * from a constant that encodes one version of someone else's UI. 60% of the
  * window, so consecutive reads always overlap. If Google goes back to ten rows
  * this shrinks by itself, and if it renders the whole list the walk becomes two
- * steps — neither needs a code change.
+ * steps - neither needs a code change.
  */
 const STEP_WINDOW_FRACTION = 0.6;
 /** Never smaller than this, or a page that renders one row would never move. */
@@ -88,7 +88,7 @@ const STEP_MIN_PX = 200;
  * Measured live, walking the real sidebar step by step: the scroll never stalls,
  * but Google renders about TEN ROWS per step regardless of how far the step
  * went. Rows obtained is therefore ~10 x steps taken, and steps taken is
- * scrollHeight / step — so a bigger step means FEWER rows, not the same rows
+ * scrollHeight / step - so a bigger step means FEWER rows, not the same rows
  * sooner.
  *
  *   panel 459px -> step 367px -> 33 steps -> ~330 rows -> complete
@@ -108,8 +108,8 @@ const STAGNANT_AT_BOTTOM_LIMIT = 3;
 // drives a real browser session, and hammering it back-to-back for hours is
 // both more likely to be throttled and harder to interrupt.
 const BETWEEN_CAPTURES_MS = 800;
-// A run that fails this many times in a row has hit something systemic — signed
-// out, offline, page restructured — and grinding through 300 conversations to
+// A run that fails this many times in a row has hit something systemic - signed
+// out, offline, page restructured - and grinding through 300 conversations to
 // fail at every one wastes hours and buries the cause.
 const CONSECUTIVE_FAILURE_LIMIT = 10;
 
@@ -132,8 +132,8 @@ function broadcast(progress: HarvestProgress): void {
 
 // Deliberately NOT storing a constructed ?mtid= URL.
 //
-// It looked like a permalink — an open thread's URL contains
-// mtid=<data-thread-id> — but navigating to one was tested and does not reopen
+// It looked like a permalink - an open thread's URL contains
+// mtid=<data-thread-id> - but navigating to one was tested and does not reopen
 // the thread. Google ignores the supplied mtid, treats q= as a fresh query, and
 // mints a new thread id. So the URL is not merely useless: following it CREATES
 // a duplicate conversation in the user's history, and storing it would put that
@@ -151,7 +151,7 @@ function threadUrl(_entry: ThreadListEntry): string | null {
  * `complete` is the only field safe to draw a conclusion FROM. A virtualised
  * list that yields 50 of 305 looks identical from the inside to one that holds
  * 50, so every caller that would act on an absence has to know whether the walk
- * finished — see the verdict below.
+ * finished - see the verdict below.
  */
 interface SidebarWalk {
   ids: Set<string>;
@@ -178,7 +178,7 @@ interface SidebarWalk {
  * check. There were two, and they had drifted: this one carries the `grew` guard
  * that keeps a lazy-loading list from being abandoned at its first quiet moment,
  * and the copy inside loadSidebarIds did not. The consequence was measured on the
- * real archive — a walk that saw a handful of rows, and 358 entries marked
+ * real archive - a walk that saw a handful of rows, and 358 entries marked
  * "no longer listed" on the strength of it.
  *
  * Assumes the sidebar is already open and verified. Reads and scrolls only;
@@ -195,7 +195,7 @@ async function walkSidebarThreads(hooks: {
    * threads first", and the difference is the reason this takes a run of rows
    * rather than one: an OLD thread that just gained a turn climbs to the top, so
    * the first rows are a mix of new threads and old ones that moved. What holds is
-   * that nothing whose last activity is older can sit above something newer — so
+   * that nothing whose last activity is older can sit above something newer - so
    * once a solid run of rows the archive already knows has gone by, everything
    * below it is older still.
    *
@@ -207,7 +207,7 @@ async function walkSidebarThreads(hooks: {
    * between a check worth running often and one that is put off.
    *
    * A walk that stops this way is NOT complete, and must never be used to
-   * conclude a thread is gone — see SidebarWalk.stoppedAtKnown.
+   * conclude a thread is gone - see SidebarWalk.stoppedAtKnown.
    */
   stopAfterKnown?: { known: Set<string>; rows: number };
 } = {}): Promise<SidebarWalk> {
@@ -215,7 +215,7 @@ async function walkSidebarThreads(hooks: {
   const geometry = await getListGeometry();
   if (geometry.expectedTotal === 0) {
     throw new Error(
-      'The thread list has no measurable height yet — the sidebar may still be opening',
+      'The thread list has no measurable height yet - the sidebar may still be opening',
     );
   }
   // MEASURED on the live app, and it explains a walk that sees a handful of rows
@@ -223,8 +223,8 @@ async function walkSidebarThreads(hooks: {
   // the page's own innerHeight and innerWidth both 0. The panel had no bounds at
   // all while the UI showed it as visible.
   //
-  // Nothing about that state is detectable from the row count — ten rows render
-  // and read perfectly well — but a step is a fraction of the rendered window and
+  // Nothing about that state is detectable from the row count - ten rows render
+  // and read perfectly well - but a step is a fraction of the rendered window and
   // a zero-height list renders nothing: two hundred scrolls that move nothing,
   // absorbing the same ten rows, and a walk that reports what it saw as though it
   // had looked. The old loadSidebarIds checked this and I dropped the check when I
@@ -232,7 +232,7 @@ async function walkSidebarThreads(hooks: {
   if (geometry.clientHeight === 0) {
     throw new Error(
       'The thread list has zero height, so scrolling it cannot move: the panel has ' +
-        'no bounds. The window may be minimised, or the panel hidden — show it and ' +
+        'no bounds. The window may be minimised, or the panel hidden - show it and ' +
         'try again.',
     );
   }
@@ -244,7 +244,7 @@ async function walkSidebarThreads(hooks: {
   // how many.
   const signature = (entries: ThreadListEntry[]) => entries.map((e) => e.externalId).join(',');
   // Rows in a row that the archive already holds. Counted over rendered rows in
-  // their own order, which is Google's order, and reset by any unknown row —
+  // their own order, which is Google's order, and reset by any unknown row -
   // a new thread anywhere in the run means the run is not over.
   let knownStreak = 0;
   const absorb = (entries: ThreadListEntry[]) => {
@@ -300,13 +300,13 @@ async function walkSidebarThreads(hooks: {
     const scrolled = await scrollListBy(stepPx);
     // WAIT FOR THE RENDER, do not assume it. A flat 700ms was the whole bug:
     // measured on a real list, 39 steps covering the full 12184px of scroll
-    // yielded 60 unique rows — about 1.5 per step, where a 320px step over 40px
+    // yielded 60 unique rows - about 1.5 per step, where a 320px step over 40px
     // rows should expose eight. The walk was reading the same ten rows again and
     // again because Google had not re-rendered yet, and then reporting 60 of 305
     // as though it had looked everywhere.
     //
     // Polling until the rendered rows actually CHANGE costs nothing when the page
-    // is quick — the first read usually differs — and gives a slow one the time
+    // is quick - the first read usually differs - and gives a slow one the time
     // it needs instead of a number pulled out of the air.
     let entries = await readRenderedThreads();
     const renderDeadline = Date.now() + RENDER_WAIT_MS;
@@ -337,8 +337,8 @@ async function walkSidebarThreads(hooks: {
     }
   }
 
-  // One last read. Rendering lags the scroll by a step — measured: eleven steps
-  // passed before the first new rows appeared — so the final step's rows are
+  // One last read. Rendering lags the scroll by a step - measured: eleven steps
+  // passed before the first new rows appeared - so the final step's rows are
   // still arriving when the loop's own read happens.
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
   absorb(await readRenderedThreads());
@@ -355,7 +355,7 @@ async function walkSidebarThreads(hooks: {
     ` · panel ${geometry.clientHeight}px, step from the render window, ${steps} steps` +
     ` · ${
       stoppedAtKnown
-        ? `stopped on ${knownStreak} known rows in a row — everything below is older`
+        ? `stopped on ${knownStreak} known rows in a row - everything below is older`
         : reachedBottom
           ? 'reached the bottom'
           : 'stopped at the step ceiling'
@@ -388,13 +388,13 @@ async function walkSidebarThreads(hooks: {
  * record shows a harvest finding 50 rows of a list whose geometry says 305,
  * minutes after a run that had clicked through hundreds of threads, and the
  * comment on recycleHistorySidebar describes the same shape from an earlier
- * session — a list stuck at a fraction of its length, scrollHeight already sized
+ * session - a list stuck at a fraction of its length, scrollHeight already sized
  * for all of it, no amount of scrolling growing it. Reopening the sidebar was
  * the fix that time and evidently is not always.
  *
  * So: if the first walk falls short, load the page again and walk once more,
  * keeping whichever saw more. What makes this worth shipping unmeasured is that
- * BOTH walks' measurements go into the job record — the next short run says
+ * BOTH walks' measurements go into the job record - the next short run says
  * whether a fresh page helped, which is the thing I cannot find out from here.
  * The cost of being wrong is one wasted walk; the cost of guessing silently
  * would be never learning.
@@ -409,7 +409,7 @@ async function walkSidebarWithSecondChance(
   if (first.complete || first.stoppedAtKnown || hooks.cancelled?.()) return first;
 
   console.warn(
-    `[sidebar] short walk (${first.ids.size} of ~${first.expected}) — reloading the page ` +
+    `[sidebar] short walk (${first.ids.size} of ~${first.expected}) - reloading the page ` +
       `and walking again · ${first.note}`,
   );
   try {
@@ -422,7 +422,7 @@ async function walkSidebarWithSecondChance(
     if (recycled.rows === 0) return first;
   } catch (error) {
     console.warn(
-      `[sidebar] the reload itself failed — keeping the first walk · ${
+      `[sidebar] the reload itself failed - keeping the first walk · ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
@@ -444,7 +444,7 @@ async function walkSidebarWithSecondChance(
 /**
  * Walks the history sidebar top to bottom and records every thread it finds.
  *
- * Only the list: titles and ids, no turns. That is a deliberate first slice —
+ * Only the list: titles and ids, no turns. That is a deliberate first slice -
  * it turns an unnavigable wall of unnamed chats into something filed and
  * searchable, without waiting on per-thread capture.
  */
@@ -453,7 +453,7 @@ async function walkSidebarWithSecondChance(
  *
  * 'full' reaches the bottom and is the only mode whose result can support "this
  * thread is no longer listed". 'new' stops on a run of rows the archive already
- * holds — 39 steps down to two or three, because Google orders by last activity
+ * holds - 39 steps down to two or three, because Google orders by last activity
  * and nothing older can sit above something newer.
  */
 export type HarvestMode = 'full' | 'new';
@@ -467,7 +467,7 @@ const KNOWN_ROWS_TO_STOP = 20;
  *
  * The list load exists because per-thread searching does not scale: four threads
  * meant four full sweeps of up to a minute each, all finding nothing, which read
- * as a loop. But it is not free either — and it got dearer when the walk started
+ * as a loop. But it is not free either - and it got dearer when the walk started
  * waiting for Google to render, which is up to four seconds per step across 39
  * steps.
  *
@@ -483,7 +483,7 @@ const QUEUE_WORTH_A_LIST_LOAD = 8;
  *
  * Catch up walks the whole list in step one to refresh it, and then step two asks
  * "which of these threads is still listed" and walks the whole list AGAIN.
- * Measured, each walk is 50-75 seconds — so the most common flow in the app spent
+ * Measured, each walk is 50-75 seconds - so the most common flow in the app spent
  * two minutes doing the same thing twice before reading anything.
  *
  * Only complete walks are stored, because only they can answer the question a
@@ -515,7 +515,7 @@ export async function harvestThreadList(
     // anywhere else. Go to AI Mode rather than failing with instructions.
     const navigated = await ensureOnAiMode();
     if (navigated) {
-      // A freshly loaded list is a correctly ordered one — Google sorts by LAST
+      // A freshly loaded list is a correctly ordered one - Google sorts by LAST
       // ACTIVITY, so the order reflects the moment it loaded.
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
@@ -523,8 +523,8 @@ export async function harvestThreadList(
     // Closed and reopened before reading, because "open" cannot be tested for:
     // the scroller's display stays 'flex' either way, so ensureHistorySidebarOpen
     // reports alreadyOpen every time and never clicks anything. Measured live, a
-    // list can sit at 10 rows of 300 — laid out, scrollHeight already sized for
-    // all 300 — and no way of scrolling grows it. Two clicks on the history
+    // list can sit at 10 rows of 300 - laid out, scrollHeight already sized for
+    // all 300 - and no way of scrolling grows it. Two clicks on the history
     // toggle made the same list start yielding rows again.
     //
     // Done unconditionally: looking fine is precisely what the broken state
@@ -537,13 +537,13 @@ export async function harvestThreadList(
     const recycled = await recycleHistorySidebar();
     if (recycled.rows === 0) {
       throw new Error(
-        'The history sidebar holds no threads after being reopened — nothing to ' +
+        'The history sidebar holds no threads after being reopened - nothing to ' +
           'harvest. The panel may not be signed in, or the list may still be loading.',
       );
     }
     const known = db.knownExternalIds();
     // Sets, not counters. A short walk gets a second pass over the same list, so
-    // a thread can be reported twice — and "created 3 · updated 100" for a
+    // a thread can be reported twice - and "created 3 · updated 100" for a
     // fifty-row list would be a report of the retry, not of Google. Counting ids
     // makes the second pass idempotent, which is what re-walking a list is.
     const createdIds = new Set<string>();
@@ -585,7 +585,7 @@ export async function harvestThreadList(
       // Two different things, reported as two fields rather than one.
       //
       // A walk that stopped on known rows did its job, so it must not read as a
-      // failure — which is why this OR was here. But it must not read as
+      // failure - which is why this OR was here. But it must not read as
       // "complete" either: it never saw the rest of the list. The strip showed
       // "20 / ~185 threads · complete" after checking the newest twenty, which
       // says the opposite of what happened.
@@ -602,14 +602,14 @@ export async function harvestThreadList(
       cancelRequested
         ? 'stopped'
         : // A 'new' walk that stopped on known rows finished its job. Recording it
-          // as failed — which the completeness test alone would do — trains the
+          // as failed - which the completeness test alone would do - trains the
           // person reading the strip to ignore the word.
           walk.complete || walk.stoppedAtKnown
           ? 'finished'
           : 'failed',
       // The real start, not the moment the record is written. Passing
-      // new Date() here made startedAt and endedAt identical — 09:07:17.951Z for
-      // both on a walk that took minutes — so the record could not answer "did
+      // new Date() here made startedAt and endedAt identical - 09:07:17.951Z for
+      // both on a walk that took minutes - so the record could not answer "did
       // it stop early or grind to the end", which is the first thing to ask of
       // an incomplete run.
       harvestStartedAt,
@@ -680,7 +680,7 @@ async function storeRenderedThread(
    *
    * The link route verifies a reading against the export before storing
    * anything, and without this it verified one reading and then took a SECOND
-   * one to store — two reads of a live page with a check in between, so what was
+   * one to store - two reads of a live page with a check in between, so what was
    * approved and what was written were not guaranteed to be the same text. On a
    * page still settling, or one midway through re-running a prompt, they would
    * differ precisely when it matters. The reading that passed the check is the
@@ -706,7 +706,7 @@ async function storeRenderedThread(
   // before this check existed.
   if (turns.length === 0 || !turns.some((t) => t.role === 'ai')) {
     throw new Error(
-      `Conversation had no answer turns yet (${turns.length} turn(s) seen) — still loading`,
+      `Conversation had no answer turns yet (${turns.length} turn(s) seen) - still loading`,
     );
   }
 
@@ -763,7 +763,7 @@ async function storeRenderedThread(
 
   db.replaceTurns(chatId, toSave, assets);
   // After the turns, because replaceTurns writes the placeholder date for a
-  // thread that has none — and this is the better answer where the panel gave
+  // thread that has none - and this is the better answer where the panel gave
   // one.
   if (panelDate) db.setPanelDate(chatId, panelDate);
   return { turns: toSave.length, images, skipped, failed };
@@ -771,20 +771,20 @@ async function storeRenderedThread(
 
 /**
  * Re-reads one conversation, discarding what was stored for it first. Needed
- * whenever a capture is known to be wrong rather than missing — a parser fix
+ * whenever a capture is known to be wrong rather than missing - a parser fix
  * does not help conversations already in the database, and chatsWithoutTurns
  * deliberately skips anything that has turns.
  */
 /**
  * A panel timestamp as an ISO date, or null.
  *
- * Accepts only the full-date form Google renders for older turns — "August 22,
+ * Accepts only the full-date form Google renders for older turns - "August 22,
  * 2026". The bare-time form ("17:05") is refused deliberately: it means today,
  * and stamping today's date as though the panel had told us is exactly the false
  * confidence the placeholder was introduced to avoid.
  *
  * Noon rather than midnight, so the day cannot slip backwards when a viewer in a
- * western timezone reads it — the whole point of a date-only value is the day.
+ * western timezone reads it - the whole point of a date-only value is the day.
  */
 function parsePanelStamp(stamp: string | null): string | null {
   if (!stamp) return null;
@@ -805,8 +805,8 @@ export async function recaptureChat(chatId: number): Promise<{ turns: number; im
   if (!chat) throw new Error(`No chat with id ${chatId}`);
   await ensureOnAiMode();
   // NOT cleared first. An earlier version deleted the stored turns before
-  // reading, so a re-capture that then failed — a slow load, a page that never
-  // settled — left the conversation with nothing at all. It destroyed the copy
+  // reading, so a re-capture that then failed - a slow load, a page that never
+  // settled - left the conversation with nothing at all. It destroyed the copy
   // it was meant to improve.
   //
   // captureOneChat ends in replaceTurns, which deletes and inserts inside one
@@ -820,13 +820,13 @@ export async function recaptureChat(chatId: number): Promise<{ turns: number; im
  * Holds a run while the window is minimised, instead of failing thread by thread.
  *
  * Measured on a 365-thread run that took nearly eight hours: 46 captured, 147
- * failed, every failure "Injected script timed out after 90000ms" — from a search
+ * failed, every failure "Injected script timed out after 90000ms" - from a search
  * that carries its own 60s budget and so always returns in time when it is
  * actually running. It was not running: a hidden window's timers are throttled to
  * a crawl, and the panel has no bounds to render into either.
  *
  * Both are states where the next thread cannot possibly work, so trying it costs
- * ninety seconds to learn nothing. Waiting is the honest response — a run of this
+ * ninety seconds to learn nothing. Waiting is the honest response - a run of this
  * length WILL meet a minimised window, and the person doing it has every reason to
  * put the window away and come back.
  *
@@ -845,7 +845,7 @@ async function waitWhileUnreadable(
   while (!aiModeIsReadable()) {
     if (cancelled()) return false;
     if (Date.now() > until) return false;
-    report('waiting for the window to be restored — nothing can be read while it is minimised');
+    report('waiting for the window to be restored - nothing can be read while it is minimised');
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
   return true;
@@ -855,7 +855,7 @@ async function waitWhileUnreadable(
  * Re-captures a named list of threads, one after another.
  *
  * Exists because re-capture worked on any thread picked by hand while the bulk
- * paths attempted nothing — and the reason was always the QUEUE, never the
+ * paths attempted nothing - and the reason was always the QUEUE, never the
  * capture. This takes ids straight from the caller, so nothing decides on its
  * own what is worth reading: the reader offers a thread and everything it thinks
  * is similar, and the answer to "fetch these" is these.
@@ -881,7 +881,7 @@ export async function recaptureMany(chatIds: number[]): Promise<CaptureSummary> 
   };
   try {
     await ensureOnAiMode();
-    // The same loaded list captureTurns uses, and for the same reason — which I
+    // The same loaded list captureTurns uses, and for the same reason - which I
     // failed to apply here when I added it there. Every thread did its own full
     // walk of the sidebar hunting for its row: four threads, four sweeps of up
     // to a minute each, all of them finding nothing, and reported as "0 captured
@@ -913,11 +913,11 @@ export async function recaptureMany(chatIds: number[]): Promise<CaptureSummary> 
         break;
       }
       const chat = db.getChatForCapture(id);
-      // A thread that has gone — merged away, deleted — is skipped rather than
+      // A thread that has gone - merged away, deleted - is skipped rather than
       // counted as a failure. The caller's list can be a moment out of date.
       if (!chat) continue;
       // Answered from the list rather than by sending the sidebar after it. Only
-      // when the load succeeded — a list that would not load says nothing about
+      // when the load succeeded - a list that would not load says nothing about
       // any particular thread.
       if (listed && !listed.ids.has(chat.externalId)) {
         summary.attempted += 1;
@@ -983,12 +983,12 @@ export async function recaptureMany(chatIds: number[]): Promise<CaptureSummary> 
         failures: summary.failures.slice(0, 20),
         // The walk that decided every "no longer listed" in this run, recorded
         // WITH the verdicts it produced. Without it, "unlisted 172" cannot be
-        // told apart from "the list was short again" after the fact — and that
+        // told apart from "the list was short again" after the fact - and that
         // is exactly the question the last two runs left open, because only the
         // harvest recorded its geometry.
         sidebar: listed
           ? `saw ${listed.ids.size} of ~${listed.expected} · ${listed.note}`
-          : 'could not be read — every thread was attempted rather than written off',
+          : 'could not be read - every thread was attempted rather than written off',
       },
     );
     broadcastCapture({
@@ -1020,7 +1020,7 @@ export async function recaptureMany(chatIds: number[]): Promise<CaptureSummary> 
  * loaded once, the per-thread ceiling, the not-listed verdict and the progress
  * reporting instead of a second copy of each.
  *
- * It OVERWRITES what is stored, which is the intent — and worth knowing: where an
+ * It OVERWRITES what is stored, which is the intent - and worth knowing: where an
  * entry's stored reading came from a link, this replaces it, and until
  * conversations become rows per source there is nowhere for both to live.
  */
@@ -1045,7 +1045,7 @@ export async function rereadAllFromThreads(
  *
  * Uses the sidebar-click path, which is the only faithful way in: a Takeout
  * link re-runs the prompt and loses the uploads, and a constructed mtid URL
- * mints a new conversation. Reads nothing and stores nothing — this is "take me
+ * mints a new conversation. Reads nothing and stores nothing - this is "take me
  * there", not a capture.
  */
 /**
@@ -1053,7 +1053,7 @@ export async function rereadAllFromThreads(
  *
  * Its own type because it must not count toward the systemic-failure abort. Each
  * of these is one slow page load, and a run of them means a slow network rather
- * than a broken session — conflating the two stopped a 500-thread run after nine
+ * than a broken session - conflating the two stopped a 500-thread run after nine
  * threads, which is what "it stops randomly" turned out to be.
  */
 export class PageNotReadyError extends Error {
@@ -1077,7 +1077,7 @@ export interface LinkCaptureResult {
  * Opens an export entry by its own link and captures what the page shows.
  *
  * This route exists because the sidebar only lists a few hundred threads while
- * the export holds 2026 records with a link — so most of the archive is reachable
+ * the export holds 2026 records with a link - so most of the archive is reachable
  * this way and no other. It is also the one route with a documented history of
  * doing harm: navigating one of these links was reported to RE-RUN the prompt
  * rather than open the thread, which costs a real query, produces a different
@@ -1092,7 +1092,7 @@ export interface LinkCaptureResult {
  * with the distance reported rather than written as though it were the thread.
  *
  * The threshold is deliberately generous. The export's text is rougher than the
- * panel's, so a genuine match is not a small distance — measured on real
+ * panel's, so a genuine match is not a small distance - measured on real
  * material, the same thread across the two sources sat at 14 while unrelated
  * threads sat at 24. Anything at or above 22 is treated as a different answer.
  */
@@ -1101,8 +1101,8 @@ export interface LinkCaptureResult {
  *
  * Applied to the PROMPT, not the whole opening exchange. Measured against a real
  * archived thread: the page's answer ran to 6,689 characters where the export
- * held 1,775, so comparing answers put a genuine match at 28 of 64 bits — beyond
- * where unrelated threads sat — and the check refused a recovery it should have
+ * held 1,775, so comparing answers put a genuine match at 28 of 64 bits - beyond
+ * where unrelated threads sat - and the check refused a recovery it should have
  * allowed. The export truncates; the prompt is what the person typed and neither
  * source shortens it.
  */
@@ -1112,13 +1112,13 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
   const entry = db.getEntryToOpen(entryId);
   if (!entry) throw new Error(`No source entry ${entryId}`);
   if (!entry.href) {
-    throw new Error('This entry has no link — Lens searches and blank records carry none.');
+    throw new Error('This entry has no link - Lens searches and blank records carry none.');
   }
 
   await navigateAiMode(entry.href);
   // Asked what the page IS before waiting for what it should contain. Google
   // answers these links with its own error page often enough to matter, and that
-  // page has no turns — so the settle below waited 90 seconds and then 60 more
+  // page has no turns - so the settle below waited 90 seconds and then 60 more
   // for content that was never coming, and called the result "slow". Caught live
   // on an mstk link: "internal server error ... try again later", no sidebar, no
   // turns.
@@ -1126,12 +1126,12 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
   if (!kind.isAiMode) {
     throw new PageNotAiModeError(
       kind.looksLikeServerError
-        ? "Google's own error page — try again later"
+        ? "Google's own error page - try again later"
         : `no AI Mode page here, ${kind.chars} characters of something else`,
     );
   }
   // Longer than a sidebar click gets, because this is a whole page load against
-  // Google rather than a render inside a page already open — and tried twice.
+  // Google rather than a render inside a page already open - and tried twice.
   // A page that has not finished is the ordinary case here, not a fault, and
   // treating it as one is what stopped runs after nine threads.
   await waitForTurnsToSettle(90_000);
@@ -1158,7 +1158,7 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
   // date of its own turns. An archived thread is dated when it happened; a page
   // that re-ran the prompt is dated today. Opening thread #2660 showed
   // "January 11, 2026", which is what settled the question of whether these links
-  // open or re-run — after the answer-length comparison had suggested the wrong
+  // open or re-run - after the answer-length comparison had suggested the wrong
   // answer. Where the page gives a date, it decides.
   const pageDate = (() => {
     for (const turn of turns) {
@@ -1201,8 +1201,8 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
     };
   }
 
-  // Dates agreeing is near-conclusive on its own — a re-run cannot be dated in
-  // the past — so a truncated or reworded answer no longer blocks a recovery.
+  // Dates agreeing is near-conclusive on its own - a re-run cannot be dated in
+  // the past - so a truncated or reworded answer no longer blocks a recovery.
   if (!datesAgree && distance >= REJECT_AT_DISTANCE) {
     // Recorded so the queue lets go of it. The verdict is about the link, not
     // about today, and a thread that keeps its place in the queue after being
@@ -1227,7 +1227,7 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
   // new one. Adopting unconditionally is what doubled the archive: a run over
   // 383 records created 346 threads and every one of them was a duplicate of a
   // thread already there. Only when exactly one live thread shares the record's
-  // opening prompt — with two or more it is genuinely ambiguous, and its own
+  // opening prompt - with two or more it is genuinely ambiguous, and its own
   // thread is the honest answer.
   const sole = entry.chatId ?? db.soleThreadForEntry(entry.id);
   if (sole !== null && entry.chatId === null) db.linkSourceEntry(sole, entry.id);
@@ -1247,7 +1247,7 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
  * there is: the sidebar lists a few hundred threads while the export holds 2026
  * with a link. Every page is verified against the export's own reading before
  * anything is stored, so a link that re-runs its prompt is refused rather than
- * written — see captureFromEntryLink.
+ * written - see captureFromEntryLink.
  *
  * Rejections are counted apart from errors and do NOT stop the run. A refusal is
  * this working correctly, and if the links turn out to re-run rather than open,
@@ -1269,7 +1269,7 @@ const PER_THREAD_DEADLINE_MS = 240_000;
  * PER_THREAD_DEADLINE_MS above says "one thread must never be able to stop the
  * run", and it was wired into the link fetch and nowhere else. captureTurns had
  * no ceiling at all: a thread sat there for as long as its internal waits
- * allowed — a 60s settle, a page load, then its images — with nothing above to
+ * allowed - a 60s settle, a page load, then its images - with nothing above to
  * cut it off. Observed on a real run, a single thread holding the counter still
  * for over a minute while eighteen more waited behind it.
  *
@@ -1282,7 +1282,7 @@ const CAPTURE_DEADLINE_MS = 120_000;
  * Which links a run should take.
  *
  * 'queue' is the ordinary one: records whose link has never been opened.
- * 'unused' is for records that WERE opened, into some other entry — see
+ * 'unused' is for records that WERE opened, into some other entry - see
  * entriesWithUnusedLinks. Same loop, same verdicts, same ceiling; only the
  * question of what is outstanding differs, and that question belongs in a query
  * rather than in a second copy of this function.
@@ -1326,7 +1326,7 @@ export async function fetchFromLinks(
         // The tallies travel as FIELDS, not as text inside `current`.
         //
         // They used to be formatted into current, which was the only way to get
-        // them on screen — and then the shared progress line grew counters of its
+        // them on screen - and then the shared progress line grew counters of its
         // own, so the strip read "3/35 · 2 failed · #6 of 35 · 3 ok · 0 no match ·
         // 2 slow · 2 errors". The same run, reported twice, in two vocabularies.
         // A field can be rendered once; a sentence cannot be un-formatted.
@@ -1372,9 +1372,9 @@ export async function fetchFromLinks(
           reason: error instanceof Error ? error.message : String(error),
         });
         // A page that was not ready is not evidence about the session. It stays
-        // in the queue for a later run — nothing was stored and nothing was
-        // marked — and it does not push the run toward giving up.
-        // Google served something that is not the conversation — its own error
+        // in the queue for a later run - nothing was stored and nothing was
+        // marked - and it does not push the run toward giving up.
+        // Google served something that is not the conversation - its own error
         // page, most often. Treated like a page that was not ready, because the
         // handling is the same: nothing stored, nothing marked, stays in the
         // queue, and it says nothing about the session so it must not push the
@@ -1404,7 +1404,7 @@ export async function fetchFromLinks(
         );
         if (consecutiveErrors >= CONSECUTIVE_FAILURE_LIMIT) {
           summary.stoppedEarly =
-            `Stopped after ${consecutiveErrors} consecutive errors — something systemic ` +
+            `Stopped after ${consecutiveErrors} consecutive errors - something systemic ` +
             '(signed out, offline, or the page changed) rather than awkward threads.';
           break;
         }
@@ -1419,7 +1419,7 @@ export async function fetchFromLinks(
     // with the label that started it.
     summary.remaining = db.countEntriesWithLinksToFetch();
     // Written before the broadcast, so a record exists even if the window has
-    // gone away by the time the run ends — which for an hour-long job is not a
+    // gone away by the time the run ends - which for an hour-long job is not a
     // remote possibility.
     db.recordJob(
       'links',
@@ -1459,7 +1459,7 @@ export interface InlineRepairSummary {
   images: number;
   bytesFreed: number;
   failed: number;
-  /** Turns that still hold base64 afterwards — a carrier not yet recognised. */
+  /** Turns that still hold base64 afterwards - a carrier not yet recognised. */
   stubborn: number;
 }
 
@@ -1469,7 +1469,7 @@ export interface InlineRepairSummary {
  * The repair for a measured problem: 452 turns holding 63.9 MB of base64 in a
  * 198 MB database, one of them 1.29 MB of HTML around 2,810 characters of text.
  * Those images were never written to the store, so the markup was the only copy
- * of them — which is why they are MOVED rather than dropped. Dropping would
+ * of them - which is why they are MOVED rather than dropped. Dropping would
  * reclaim the same bytes and lose the pictures.
  *
  * Content-addressed on the way in, so the same image appearing in several turns
@@ -1484,20 +1484,20 @@ export interface InlineRepairSummary {
 /**
  * The two flows, in place of the six buttons that used to be the whole of it.
  *
- * There were three ways to pull conversations in — refresh the sidebar list,
- * capture turns from the panel, open the export's links — plus a 25-at-a-time
+ * There were three ways to pull conversations in - refresh the sidebar list,
+ * capture turns from the panel, open the export's links - plus a 25-at-a-time
  * variant, plus matching afterwards, and every one of them was a separate button
  * that had to be pressed in the right order to be any use. Nothing on screen said
  * what that order was. In practice there are only two things anyone wants:
  *
- *   'new' — what arrived since last time. Refresh the list, read what has no
+ *   'new' - what arrived since last time. Refresh the list, read what has no
  *           turns. Minutes, run often.
- *   'all' — everything still outstanding, including the thousands of threads
+ *   'all' - everything still outstanding, including the thousands of threads
  *           Google has rotated out of the sidebar and only the export still
  *           links to. Hours, run once and leave it.
  *
  * They are the same steps in the same order; 'all' simply does not stop early.
- * That is the point — a repeated path and a catch-up path that differ in how far
+ * That is the point - a repeated path and a catch-up path that differ in how far
  * they go, not in what they do, so doing one does not undo the other.
  */
 export type SyncMode = 'new' | 'all';
@@ -1581,7 +1581,7 @@ export async function syncArchive(mode: SyncMode): Promise<SyncSummary> {
       step(steps[1]);
       // 'all' takes the threads that have been given up on too, and that is what
       // the button means. The attempt cap exists to stop the REPEATED path
-      // grinding on the same doomed threads every time it runs — it was never
+      // grinding on the same doomed threads every time it runs - it was never
       // meant to put them out of reach, and it did: with the queue empty and 18
       // threads held back, "capture everything" attempted nothing at all while
       // Re-capture on any one of them worked first time.
@@ -1591,7 +1591,7 @@ export async function syncArchive(mode: SyncMode): Promise<SyncSummary> {
 
       // AND the threads that climbed the list, which captureTurns cannot see:
       // it queues on "holds no turns", and a thread that gained a turn holds
-      // plenty — just fewer than Google does now.
+      // plenty - just fewer than Google does now.
       //
       // This is the half of "what is new" that had no route at all. A brand new
       // thread arrives empty and gets read; an OLD thread that gained a turn is
@@ -1647,13 +1647,13 @@ export async function repairInlineImages(
     failed: 0,
     stubborn: 0,
   };
-  // The flag backfill is drained first. It is one pass over every stored turn —
+  // The flag backfill is drained first. It is one pass over every stored turn -
   // the same pass that used to run on startup and froze the window for ten
-  // seconds — so it is done here, inside an operation that already takes minutes
+  // seconds - so it is done here, inside an operation that already takes minutes
   // and shows progress, rather than on the way to painting a window.
   //
   // Reported as 'counting', not as the repair's own progress. Sharing the
-  // repair's counter would have put "Copying images — 0 of 23285" on screen for
+  // repair's counter would have put "Copying images - 0 of 23285" on screen for
   // a minute while nothing was being copied and the number never moved.
   const unexamined = db.countMessagesWithInlineImages().unexamined;
   let examinedSoFar = 0;
@@ -1662,7 +1662,7 @@ export async function repairInlineImages(
     examinedSoFar = unexamined - remaining;
     onProgress?.(examinedSoFar, unexamined, 'counting');
     // examined === 0 with rows still unexamined would be a loop that cannot
-    // finish. Break rather than spin — the same failure that once read
+    // finish. Break rather than spin - the same failure that once read
     // "3200 of 480".
     if (remaining === 0 || examined === 0) break;
     // Yields to the event loop between slices, so the window keeps painting.
@@ -1674,7 +1674,7 @@ export async function repairInlineImages(
   //
   // Paged by id, so a row that cannot be fully cleaned is passed over rather than
   // selected again next round. Re-querying the LIKE each time made this loop
-  // endless on a real archive — the counter read "3200 of 480".
+  // endless on a real archive - the counter read "3200 of 480".
   let afterId = 0;
   for (;;) {
     const rows = db.messagesWithInlineImages(20, afterId);
@@ -1705,7 +1705,7 @@ export async function repairInlineImages(
       summary.bytesFreed += before - rewritten.length;
       // Counted rather than retried. A row still holding base64 after the rewrite
       // is a carrier the patterns do not know about, and the useful response is a
-      // number to investigate — not another pass that will fail the same way.
+      // number to investigate - not another pass that will fail the same way.
       if (rewritten.includes('data:image')) summary.stubborn += 1;
       onProgress?.(summary.turns, total);
     }
@@ -1743,8 +1743,8 @@ export async function openChatInPanel(chatId: number): Promise<void> {
  * Loads the sidebar list once and returns every thread id it holds.
  *
  * The fix for a capture run that "just scrolls the panel". Each capture calls
- * openThreadById, which walks the entire virtualised list hunting for its row —
- * visibly, for up to its 60-second budget — and most of a Catch-up queue is
+ * openThreadById, which walks the entire virtualised list hunting for its row -
+ * visibly, for up to its 60-second budget - and most of a Catch-up queue is
  * threads Google no longer lists, so most of those walks were never going to
  * find anything. Twenty-one threads, twenty-one full sweeps of the sidebar, and
  * from the outside it is a loop that scrolls and never ends.
@@ -1762,7 +1762,7 @@ async function loadSidebarIds(): Promise<SidebarWalk | null> {
   try {
     // Answered BEFORE touching the page. This is the change that halves Catch up:
     // the harvest one step earlier walked the whole list, and its result is the
-    // answer to this question — so there is no sidebar to open, recycle or read.
+    // answer to this question - so there is no sidebar to open, recycle or read.
     if (lastCompleteWalk && Date.now() - lastCompleteWalk.at < WALK_CACHE_MS) {
       const age = Math.round((Date.now() - lastCompleteWalk.at) / 1000);
       return {
@@ -1774,7 +1774,7 @@ async function loadSidebarIds(): Promise<SidebarWalk | null> {
     await ensureHistorySidebarOpen();
     const recycled = await recycleHistorySidebar();
     // No rows means no list. Null sends the caller down the "cannot tell" path
-    // rather than declaring every thread in the queue missing — the sidebar
+    // rather than declaring every thread in the queue missing - the sidebar
     // being shut says nothing about any particular thread.
     if (recycled.rows === 0) return null;
     const walk = await walkSidebarWithSecondChance({ cancelled: () => captureCancelled });
@@ -1784,13 +1784,13 @@ async function loadSidebarIds(): Promise<SidebarWalk | null> {
     // total led to 358 entries being marked as gone in one run, each of them
     // still perfectly present in Google's sidebar.
     //
-    // So a short walk returns null — "cannot tell" — exactly as a shut sidebar
+    // So a short walk returns null - "cannot tell" - exactly as a shut sidebar
     // does. The caller then attempts each thread instead of writing off a queue
     // on the strength of a list it never finished reading.
     if (!walk.complete) {
       console.warn(
         `[capture] the sidebar walk fell short (${walk.ids.size} of ~${walk.expected}) ` +
-          `— every thread will be attempted rather than declared missing · ${walk.note}`,
+          `- every thread will be attempted rather than declared missing · ${walk.note}`,
       );
       return null;
     }
@@ -1806,7 +1806,7 @@ export async function captureTurns(
   limit: number,
   /**
    * Take the threads the automatic flows have given up on. Only ever set by the
-   * menu item that exists to do exactly that — a deliberate act, because these
+   * menu item that exists to do exactly that - a deliberate act, because these
    * are threads with a measured history of costing two minutes each to fail.
    */
   includeExhausted = false,
@@ -1835,7 +1835,7 @@ export async function captureTurns(
     // unattended run; a fresh run picks failures up again, ordered behind
     // anything never tried.
     const queue = db.chatsWithoutTurns(limit, includeExhausted);
-    // The sidebar list, once, instead of once per thread — see loadSidebarIds.
+    // The sidebar list, once, instead of once per thread - see loadSidebarIds.
     // Only worth the twenty seconds when there is more than one thread to place;
     // a single re-capture can just go and look.
     const listed =
@@ -1846,8 +1846,8 @@ export async function captureTurns(
     summary.exhausted = exhausted;
     let consecutiveFailures = 0;
     // Conversations that failed this pass, retried once at the end. Most
-    // failures here are transient — a page that took longer than 60s to settle
-    // — so without a retry "Capture all" reliably leaves a tail behind and the
+    // failures here are transient - a page that took longer than 60s to settle
+    // - so without a retry "Capture all" reliably leaves a tail behind and the
     // name is misleading. One extra pass, not a loop: retrying until success
     // would spin forever on a conversation that genuinely cannot be read.
     const retryable: db.ChatToCapture[] = [];
@@ -1878,7 +1878,7 @@ export async function captureTurns(
       broadcastCapture({
         phase: 'capturing',
         // The number that MOVES. done is the captured count, and on a run where
-        // every thread fails it never changes — observed sitting at "3/21" while
+        // every thread fails it never changes - observed sitting at "3/21" while
         // the run worked through thread after thread, which from the outside is
         // indistinguishable from a loop. The attempt count is the honest measure
         // of progress; captured and failed are reported beside it.
@@ -1904,13 +1904,13 @@ export async function captureTurns(
         summary.turns += result.turns;
         summary.images += result.images;
       } catch (error) {
-        // One unreadable conversation must not abort the run — with hundreds
+        // One unreadable conversation must not abort the run - with hundreds
         // queued, stopping on the first oddity would make the feature useless.
         // The reason is kept, not just counted: "7 errors" is unactionable,
         // whereas knowing they were all load timeouts points straight at the
         // fix.
         // A thread Google no longer lists is a permanent fact about that thread,
-        // not evidence that anything is broken — so it must not count toward the
+        // not evidence that anything is broken - so it must not count toward the
         // systemic-failure abort and must not be retried. These arrive in runs,
         // because the queue is ordered by recency and the oldest threads are
         // exactly the ones rotated out, so ten in a row is the NORMAL shape of
@@ -1919,7 +1919,7 @@ export async function captureTurns(
         //
         // Checked FIRST, and that is the fix. The error tally and the failure
         // list were both filled in before this branch, so an unlisted thread was
-        // counted twice — a real run reported "unlisted=16 errors=18" when there
+        // counted twice - a real run reported "unlisted=16 errors=18" when there
         // were exactly two errors, and listed all sixteen among the failures.
         // "Counted apart from errors" was the stated intention and the code did
         // the opposite.
@@ -1933,7 +1933,7 @@ export async function captureTurns(
           continue;
         }
 
-        // One unreadable conversation must not abort the run — with hundreds
+        // One unreadable conversation must not abort the run - with hundreds
         // queued, stopping on the first oddity would make the feature useless.
         // The reason is kept, not just counted: "7 errors" is unactionable,
         // whereas knowing they were all load timeouts points straight at the
@@ -1954,7 +1954,7 @@ export async function captureTurns(
         if (!isRetry && chat.attempts < 2) retryable.push(chat);
         if (consecutiveFailures >= CONSECUTIVE_FAILURE_LIMIT) {
           summary.stoppedEarly =
-            `Stopped after ${consecutiveFailures} consecutive failures — ` +
+            `Stopped after ${consecutiveFailures} consecutive failures - ` +
             'something systemic (signed out, offline, or the page changed) ' +
             'rather than awkward conversations.';
           break;
@@ -1990,7 +1990,7 @@ export async function captureTurns(
         // surprising count can be judged rather than argued about.
         sidebar: listed
           ? `saw ${listed.ids.size} of ~${listed.expected} · ${listed.note}`
-          : 'could not be read — every thread was attempted rather than written off',
+          : 'could not be read - every thread was attempted rather than written off',
       },
     );
     broadcastCapture({
