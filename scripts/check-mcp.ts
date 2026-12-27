@@ -25,6 +25,7 @@ function check(what: string, got: unknown, want: unknown): void {
 
 const fresh = readMcpConfig(dir);
 check('off until switched on', fresh.enabled, false);
+check('a second read gives the same token', readMcpConfig(dir).token, fresh.token);
 writeMcpConfig(dir, { ...fresh, enabled: true });
 check('setting and token survive a restart', readMcpConfig(dir), { ...fresh, enabled: true });
 

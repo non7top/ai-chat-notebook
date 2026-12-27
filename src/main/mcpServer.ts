@@ -26,7 +26,10 @@ export function readMcpConfig(userData: string): McpConfig {
   } catch {
     // Missing or unreadable means off, with a new token.
   }
-  return { enabled: false, token: randomBytes(32).toString('hex') };
+  // Saved at once: the server and the copied command must get the same token.
+  const config = { enabled: false, token: randomBytes(32).toString('hex') };
+  writeMcpConfig(userData, config);
+  return config;
 }
 
 export function writeMcpConfig(userData: string, config: McpConfig): void {
