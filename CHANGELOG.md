@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/non7top/ai-chat-notebook/compare/v0.4.3...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **build:** also build a portable Windows exe ([2478321](https://github.com/non7top/ai-chat-notebook/commit/2478321ae53eaad457f586b93724b7aa67a3848e))
+* **build:** portable Windows exe ([d7a538b](https://github.com/non7top/ai-chat-notebook/commit/d7a538bf8b8d17d79715e977c3fa91196fc903ca))
+* **mcp:** ask AI Mode a question and keep the thread ([ef852ae](https://github.com/non7top/ai-chat-notebook/commit/ef852ae1e4b62d97ed066b82cf37690aa6170397))
+* **mcp:** ask AI Mode from an agent ([0b3d7a8](https://github.com/non7top/ai-chat-notebook/commit/0b3d7a81c3a1690b115565cf95752f09fcf01f10))
+* **mcp:** attach files to a prompt ([0998d9e](https://github.com/non7top/ai-chat-notebook/commit/0998d9ef74a355b875fc20ff8728a83a880266bc))
+* **mcp:** local MCP server over the archive ([9f118a5](https://github.com/non7top/ai-chat-notebook/commit/9f118a54382284311fd24e851088d47d277fefaf))
+* **mcp:** optional local MCP server over the archive, off by default ([faf7f06](https://github.com/non7top/ai-chat-notebook/commit/faf7f067b2b6d87085364c7c1ba60fdb663bfc82))
+* **mcp:** type prompts at an uneven pace and send by Enter or click ([ba6526f](https://github.com/non7top/ai-chat-notebook/commit/ba6526ff2432eafc6e05a3893c1d8ec976aa5db8))
+
+
+### Bug Fixes
+
+* **mcp:** give the server and the copied command the same token on first enable ([13d9ded](https://github.com/non7top/ai-chat-notebook/commit/13d9ded5dd809ca226cc984a7f02c07aaf36c276))
+
+
+### Dependencies
+
+* bump @vitejs/plugin-react from 6.3.1 to 6.4.0 ([9790c1d](https://github.com/non7top/ai-chat-notebook/commit/9790c1d875059dc67e65c636920468834c5c9599))
+* bump jsdom from 30.1.3 to 31.3.0 ([0e56b88](https://github.com/non7top/ai-chat-notebook/commit/0e56b88b4368e1580f0385d061c3df9417f9850e))
+* bump typescript from 7.0.2 to 7.1.2 ([dc885d8](https://github.com/non7top/ai-chat-notebook/commit/dc885d8c075b050c732ffb89d6d0253e50da6e9c))
+
 ## [0.4.3](https://github.com/non7top/ai-chat-notebook/compare/v0.4.2...v0.4.3) (2026-12-25)
 
 
