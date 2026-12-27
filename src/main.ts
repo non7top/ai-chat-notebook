@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, Menu } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, Menu } from 'electron';
+import type { Server } from 'node:http';
 import path from 'node:path';
 import contextMenu from 'electron-context-menu';
 import * as db from './main/db';
@@ -10,6 +11,7 @@ import {
   setMenuRebuilder,
 } from './main/ipc';
 import { startCdpProxy } from './main/cdpProxy';
+import { MCP_PORT, readMcpConfig, startMcpServer, writeMcpConfig } from './main/mcpServer';
 import {
   createAiModeView,
   getAiModeNavState,
@@ -205,6 +207,25 @@ if (devtoolsPort) {
     }
   });
 }
+
+let mcpServer: Server | null = null;
+
+async function setMcpRunning(on: boolean): Promise<void> {
+  if (!on) {
+    mcpServer?.closeAllConnections();
+    mcpServer?.close();
+    mcpServer = null;
+    return;
+  }
+  if (mcpServer) return;
+  mcpServer = await startMcpServer(readMcpConfig(app.getPath('userData')).token);
+}
+
+const mcpFailed = (error: unknown) =>
+  dialog.showErrorBox(
+    'MCP server did not start',
+    error instanceof Error ? error.message : String(error),
+  );
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -563,6 +584,38 @@ const createWindow = () => {
           ],
         },
         {
+          label: 'MCP',
+          submenu: [
+            {
+              label: 'Enable MCP server',
+              type: 'checkbox',
+              checked: mcpServer !== null,
+              toolTip:
+                `Lets an agent on this machine read the archive at 127.0.0.1:${MCP_PORT}. ` +
+                'What it reads is sent to its model provider.',
+              click: (item) => {
+                const userData = app.getPath('userData');
+                const enabled = item.checked;
+                setMcpRunning(enabled)
+                  .then(() => writeMcpConfig(userData, { ...readMcpConfig(userData), enabled }))
+                  .catch(mcpFailed)
+                  .finally(buildMenu);
+              },
+            },
+            {
+              label: 'Copy the Claude Code setup command',
+              enabled: mcpServer !== null,
+              click: () => {
+                const { token } = readMcpConfig(app.getPath('userData'));
+                clipboard.writeText(
+                  `claude mcp add --transport http notebook http://127.0.0.1:${MCP_PORT}/mcp ` +
+                    `--header "Authorization: Bearer ${token}"`,
+                );
+              },
+            },
+          ],
+        },
+        {
           label: 'View',
           submenu: [
             { role: 'reload' },
@@ -700,7 +753,11 @@ app.on('ready', () => {
     seedDevData();
   }
   registerIpcHandlers();
-  createWindow();
+  // Before the window, so the menu's first build shows the right checkbox.
+  const started = readMcpConfig(app.getPath('userData')).enabled
+    ? setMcpRunning(true).catch(mcpFailed)
+    : Promise.resolve();
+  started.then(createWindow);
 });
 
 app.on('window-all-closed', () => {

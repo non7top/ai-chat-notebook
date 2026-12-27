@@ -122,6 +122,9 @@ jobs:
       - name: Check the CDP auth proxy
         run: docker compose run --rm dev npm run check:cdp-proxy
 
+      - name: Check the MCP endpoint
+        run: docker compose run --rm dev npm run check:mcp
+
   build-windows:
     # electron-builder cross-builds its deb and rpm targets from Linux, but
     # not NSIS - that needs a real Windows host. (Established the hard way on
