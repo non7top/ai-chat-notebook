@@ -5,7 +5,7 @@ on:
     workflows: ["release-please"]
     types: [completed]
   # Escape hatch to (re)build and publish an already-tagged release without
-  # waiting for a new release-please cycle — e.g. to backfill a release whose
+  # waiting for a new release-please cycle - e.g. to backfill a release whose
   # assets failed to upload for a reason unrelated to the tag itself.
   workflow_dispatch:
     inputs:
@@ -16,7 +16,7 @@ on:
 jobs:
   # release-please-action creates its tag/release using the default
   # GITHUB_TOKEN, and GitHub deliberately does not trigger downstream
-  # workflows for refs created that way (an anti-recursion guard) — so this
+  # workflows for refs created that way (an anti-recursion guard) - so this
   # cannot simply trigger on `push: tags` the way a normal release workflow
   # would. A completed workflow_run fires regardless of which token the
   # upstream run used.
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # workflow_run does not check out the commit that triggered it by
-          # default — it checks out the default branch's current tip, which
+          # default - it checks out the default branch's current tip, which
           # may have moved on since. Pin to the exact commit release-please
           # just processed.
           #
@@ -57,7 +57,7 @@ jobs:
             # grep exits 1 when no tag matches, which is the normal case for a
             # non-release merge. Under this step's implicit `-e -o pipefail`
             # shell that would fail the whole step rather than just yielding an
-            # empty $TAG — which is the expected, already-handled outcome (see
+            # empty $TAG - which is the expected, already-handled outcome (see
             # the `release` job's `if:` below).
             TAG=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
           fi
@@ -72,7 +72,7 @@ jobs:
     permissions:
       contents: write
       # Keyless cosign signing exchanges this job's OIDC token for a
-      # short-lived Fulcio cert — no signing key ever touches the repo.
+      # short-lived Fulcio cert - no signing key ever touches the repo.
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -107,7 +107,7 @@ jobs:
         run: npm run publish
         env:
           # electron-builder's GitHub publisher reads GH_TOKEN specifically
-          # (not GITHUB_TOKEN, which was electron-forge's convention) — set
+          # (not GITHUB_TOKEN, which was electron-forge's convention) - set
           # both, since nothing else here reads either.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -122,7 +122,7 @@ jobs:
       # produces a single installer .exe in dist/.
       # Signs and uploads in one step, deliberately. The previous split
       # version passed the bundle list between steps as unquoted
-      # $(cat cosign_bundles.txt), which word-splits on spaces — and
+      # $(cat cosign_bundles.txt), which word-splits on spaces - and
       # productName here is "AI Chat Notebook", so the single path
       # "dist/AI Chat Notebook-Setup-0.2.0.exe.cosign.bundle" arrived as three
       # arguments and v0.2.0's release shipped with no signatures at all
@@ -145,7 +145,7 @@ jobs:
           done
           # nullglob means a missing installer yields an empty loop rather than
           # an error, which would otherwise pass silently and publish an
-          # unsigned release — exactly the failure this step exists to prevent.
+          # unsigned release - exactly the failure this step exists to prevent.
           if [ "$signed" -eq 0 ]; then
             echo "No installer found in dist/ to sign" >&2
             exit 1
