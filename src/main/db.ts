@@ -987,8 +987,16 @@ export function searchChats(
   }[];
 }
 
+export function chatIdForThread(externalId: string): number | undefined {
+  const row = db.prepare('SELECT id FROM chats WHERE external_id = ?').get(externalId) as unknown as
+    | { id: number }
+    | undefined;
+  return row?.id;
+}
+
 export interface ImageRef {
-  id: number;
+  /** The content hash: re-reading a thread renumbers asset rows. */
+  id: string;
   turn: number | null;
   kind: string | null;
   mime: string;
@@ -999,7 +1007,7 @@ export interface ImageRef {
 export function listChatImages(chatId: number): ImageRef[] {
   return db
     .prepare(
-      `SELECT a.id, m.seq AS turn, a.kind, a.mime, a.bytes
+      `SELECT a.sha256 AS id, m.seq AS turn, a.kind, a.mime, a.bytes
          FROM assets a LEFT JOIN messages m ON m.id = a.message_id
         WHERE a.chat_id = ? AND NOT (COALESCE(a.kind, '') = 'other' AND a.bytes < 4096)
         ORDER BY m.seq, a.id`,
@@ -1008,9 +1016,9 @@ export function listChatImages(chatId: number): ImageRef[] {
 }
 
 /** Null when unknown, or when the stored path points outside the image store. */
-export function getImageFile(id: number): { path: string; mime: string; bytes: number } | null {
+export function getImageFile(id: string): { path: string; mime: string; bytes: number } | null {
   const row = db
-    .prepare('SELECT local_path AS path, mime, bytes FROM assets WHERE id = ?')
+    .prepare('SELECT local_path AS path, mime, bytes FROM assets WHERE sha256 = ?')
     .get(id) as unknown as { path: string; mime: string; bytes: number } | undefined;
   return row && assetHrefFor(row.path) ? row : null;
 }

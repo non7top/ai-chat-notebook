@@ -1320,3 +1320,63 @@ export async function waitForTurnsToSettle(timeoutMs = 60_000): Promise<number> 
   if (last > 0) return last;
   throw new Error('Conversation did not render within the timeout');
 }
+
+/* ------------------------------------------------------------- prompting */
+
+// Labels are the English UI's; they were read off the live page.
+const VISIBLE = '(e) => !!e && e.getBoundingClientRect().width > 0';
+
+export interface AnswerState {
+  turns: number;
+  /** The newest turn carries the rating buttons, which only a finished answer has. */
+  done: boolean;
+  chars: number;
+  threadId: string | null;
+  captcha: boolean;
+  composer: boolean;
+}
+
+export async function readAnswerState(): Promise<AnswerState> {
+  return run<AnswerState>(
+    `(() => {
+      const visible = ${VISIBLE};
+      const turns = document.querySelectorAll('div.CKgc1d');
+      const last = turns[turns.length - 1];
+      return {
+        ok: true,
+        turns: turns.length,
+        done: !!last && visible(last.querySelector('button[aria-label="Good response"]')),
+        chars: last ? last.innerText.length : 0,
+        threadId: new URLSearchParams(location.search).get('mtid'),
+        captcha: location.pathname.startsWith('/sorry'),
+        composer: [...document.querySelectorAll('textarea[placeholder="Ask anything"]')].some(visible),
+      };
+    })()`,
+    5000,
+  );
+}
+
+/** Types a prompt into the panel and presses Send. */
+export async function submitPrompt(prompt: string): Promise<void> {
+  const webContents = getAiModeWebContents();
+  webContents.focus();
+  await run(`(() => {
+    const box = [...document.querySelectorAll('textarea[placeholder="Ask anything"]')].find(${VISIBLE});
+    if (!box) return { ok: false, error: 'No prompt box on the page' };
+    box.focus();
+    box.select();
+    return { ok: true };
+  })()`);
+  await webContents.insertText(prompt);
+  // Send appears only once the page has seen the text.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const { sent } = await run<{ sent: boolean }>(`(() => {
+      const send = [...document.querySelectorAll('button[aria-label="Send"]')].find(${VISIBLE});
+      send?.click();
+      return { ok: true, sent: !!send };
+    })()`);
+    if (sent) return;
+  }
+  throw new Error('The Send button never appeared; nothing was sent');
+}

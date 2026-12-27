@@ -5,12 +5,15 @@ import {
   aiModeIsReadable,
   ensureOnAiMode,
   navigateAiMode,
+  showAiModePanel,
   reloadAiMode,
 } from './aiModeView';
 import { assetHref, storeImage } from './assets';
 import { rewriteImageSources } from '../shared/rewriteImages.ts';
 import {
   ensureHistorySidebarOpen,
+  readAnswerState,
+  submitPrompt,
   recycleHistorySidebar,
   readPageKind,
   PageNotAiModeError,
@@ -503,6 +506,7 @@ export function forgetSidebarWalk(): void {
 export async function harvestThreadList(
   mode: HarvestMode = 'full',
 ): Promise<HarvestSummary> {
+  refuseWhileAsking();
   if (running) {
     throw new Error('A harvest is already running');
   }
@@ -638,6 +642,12 @@ export async function harvestThreadList(
 
 let captureCancelled = false;
 let capturing = false;
+let asking = false;
+
+/** There is one panel, and a prompt in flight owns it. */
+function refuseWhileAsking(): void {
+  if (asking) throw new Error('An agent is waiting for an answer in the panel');
+}
 
 export function cancelCapture(): void {
   captureCancelled = true;
@@ -801,6 +811,7 @@ function parsePanelStamp(stamp: string | null): string | null {
 }
 
 export async function recaptureChat(chatId: number): Promise<{ turns: number; images: number }> {
+  refuseWhileAsking();
   const chat = db.getChatForCapture(chatId);
   if (!chat) throw new Error(`No chat with id ${chatId}`);
   await ensureOnAiMode();
@@ -864,6 +875,7 @@ async function waitWhileUnreadable(
  * it and Stop works, rather than a second progress mechanism nobody watches.
  */
 export async function recaptureMany(chatIds: number[]): Promise<CaptureSummary> {
+  refuseWhileAsking();
   const startedAt = new Date().toISOString();
   if (capturing) throw new Error('A capture is already running');
   capturing = true;
@@ -1028,6 +1040,7 @@ export async function rereadAllFromThreads(
   limit: number,
   scope: 'all' | 'never-read' | 'climbed' = 'all',
 ): Promise<CaptureSummary> {
+  refuseWhileAsking();
   // 'never-read' is the same run against the entries where it adds something:
   // 80 of 375 on the real archive. Which entries to take is a question for a
   // query, not a reason for a second function.
@@ -1109,6 +1122,7 @@ export interface LinkCaptureResult {
 const REJECT_AT_DISTANCE = 12;
 
 export async function captureFromEntryLink(entryId: number): Promise<LinkCaptureResult> {
+  refuseWhileAsking();
   const entry = db.getEntryToOpen(entryId);
   if (!entry) throw new Error(`No source entry ${entryId}`);
   if (!entry.href) {
@@ -1293,6 +1307,7 @@ export async function fetchFromLinks(
   limit: number,
   mode: LinkRunMode = 'queue',
 ): Promise<LinkRunSummary> {
+  refuseWhileAsking();
   const summary: LinkRunSummary = {
     attempted: 0,
     fetched: 0,
@@ -1532,6 +1547,7 @@ function broadcastSync(progress: SyncProgress): void {
 const NO_LIMIT = 100_000;
 
 export async function syncArchive(mode: SyncMode): Promise<SyncSummary> {
+  refuseWhileAsking();
   if (syncRunning) throw new Error('A run is already going');
   syncRunning = true;
   syncCancelled = false;
@@ -1719,6 +1735,7 @@ export async function repairInlineImages(
 }
 
 export async function openChatInPanel(chatId: number): Promise<void> {
+  refuseWhileAsking();
   const chat = db.getChatForCapture(chatId);
   if (!chat) throw new Error(`No chat with id ${chatId}`);
   if (chat.externalId.startsWith('takeout:')) {
@@ -1811,6 +1828,7 @@ export async function captureTurns(
    */
   includeExhausted = false,
 ): Promise<CaptureSummary> {
+  refuseWhileAsking();
   const captureStartedAt = new Date().toISOString();
   if (capturing) throw new Error('A capture is already running');
   capturing = true;
@@ -2018,5 +2036,100 @@ export async function captureTurns(
   } finally {
     capturing = false;
     captureCancelled = false;
+  }
+}
+
+/* ----------------------------------------------------------------- asking */
+
+const ANSWER_TIMEOUT_MS = 180_000;
+
+export interface Answer {
+  chat_id: number;
+  answer: string;
+  links: string[];
+  images: { id: string; mime: string }[];
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 500));
+
+/** Sends a prompt, to a new conversation or a saved one, and stores what comes back. */
+export async function askInPanel(prompt: string, chatId?: number): Promise<Answer> {
+  refuseWhileAsking();
+  if (running || capturing || syncRunning) {
+    throw new Error('The app is busy reading threads; try again when it finishes');
+  }
+  asking = true;
+  let id = chatId;
+  try {
+    showAiModePanel();
+    await pause();
+    if (!aiModeIsReadable()) throw new Error('Restore the AI Chat Notebook window, then retry');
+
+    let before = 0;
+    if (chatId === undefined) {
+      await reloadAiMode();
+    } else {
+      const chat = db.getChatForCapture(chatId);
+      if (!chat) throw new Error(`No chat with id ${chatId}`);
+      if (/^(takeout|entry):/.test(chat.externalId)) {
+        throw new Error('This conversation has no Google thread id, so it cannot be continued');
+      }
+      if ((await readAnswerState()).threadId !== chat.externalId) {
+        await ensureOnAiMode();
+        await ensureHistorySidebarOpen();
+        await openThreadById(chat.externalId);
+      }
+      before = await waitForTurnsToSettle();
+    }
+
+    const start = await readAnswerState();
+    if (start.captcha || !start.composer) {
+      throw new Error('Google wants a sign-in or a check: finish it in the app, then retry');
+    }
+    await submitPrompt(prompt);
+
+    const deadline = Date.now() + ANSWER_TIMEOUT_MS;
+    let chars = -1;
+    for (;;) {
+      if (Date.now() > deadline) throw new Error('No finished answer within three minutes');
+      await pause();
+      // The page navigates when a thread is created, which fails a probe in flight.
+      const state = await readAnswerState().catch(() => null);
+      if (!state) continue;
+      if (state.captcha) throw new Error('Google wants a check: finish it in the app, then retry');
+      // Recorded as soon as Google names it, so a later failure cannot lose it.
+      if (id === undefined && state.threadId) {
+        db.upsertThreadFromList(state.threadId, prompt.slice(0, 120), null, 0);
+        id = db.chatIdForThread(state.threadId);
+      }
+      if (state.turns > before && state.done && state.chars === chars) break;
+      chars = state.chars;
+    }
+    if (id === undefined) throw new Error('The page never gave this thread an id');
+
+    const { turns } = await readTurns();
+    // replaceTurns drops what it is not given.
+    if (turns.length < (db.getChat(id)?.messages.length ?? 0)) {
+      throw new Error('The page shows less of this thread than is stored; nothing was replaced');
+    }
+    await storeRenderedThread(id, turns);
+
+    const messages = db.getChat(id)?.messages ?? [];
+    const last = messages.findLast((m) => m.role === 'ai');
+    const hrefs = [...(last?.html ?? '').matchAll(/<a\s[^>]*href="(https?:[^"]+)"/g)];
+    return {
+      chat_id: id,
+      answer: last?.text ?? '',
+      links: [...new Set(hrefs.map((m) => m[1].replaceAll('&amp;', '&')))],
+      images: db
+        .listChatImages(id)
+        .filter((image) => image.turn !== null && image.turn === last?.seq)
+        .map(({ id: image, mime }) => ({ id: image, mime })),
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(id === undefined ? reason : `${reason} (chat_id ${id})`);
+  } finally {
+    asking = false;
   }
 }

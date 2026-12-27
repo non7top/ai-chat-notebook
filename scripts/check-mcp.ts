@@ -28,7 +28,11 @@ check('off until switched on', fresh.enabled, false);
 writeMcpConfig(dir, { ...fresh, enabled: true });
 check('setting and token survive a restart', readMcpConfig(dir), { ...fresh, enabled: true });
 
-const server = await startMcpServer(fresh.token, PORT);
+const asked: unknown[] = [];
+const server = await startMcpServer(fresh.token, PORT, async (prompt, chatId) => {
+  asked.push([prompt, chatId ?? null]);
+  return { chat_id: chatId ?? 7 };
+});
 
 const send = (body: string, headers: Record<string, string> = {}) =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {
@@ -73,7 +77,7 @@ check(
 check(
   'tools',
   (await rpc('tools/list')).result.tools.map((t: { name: string }) => t.name),
-  ['list_folders', 'list_chats', 'search_chats', 'get_chat', 'list_images', 'get_image'],
+  ['list_folders', 'list_chats', 'search_chats', 'get_chat', 'list_images', 'get_image', 'ask'],
 );
 check('folders', (await call('list_folders')).length, 4);
 check('paging', (await call('list_chats', { limit: 2 })).chats.length, 2);
@@ -121,6 +125,15 @@ check('image bytes returned', got.content[1], {
 });
 const refused = await rpc('tools/call', { name: 'get_image', arguments: { id: images[1].id } });
 check('a path outside the image store is refused', refused.result.isError, true);
+
+check('a new conversation', await call('ask', { prompt: ' hi ' }), { chat_id: 7 });
+await call('ask', { prompt: 'more', chat_id: 7 });
+check('prompt and chat id passed on', asked, [
+  ['hi', null],
+  ['more', 7],
+]);
+const empty = await rpc('tools/call', { name: 'ask', arguments: { prompt: ' ' } });
+check('an empty prompt is refused', empty.result.isError, true);
 
 server.close();
 fs.rmSync(dir, { recursive: true, force: true });
