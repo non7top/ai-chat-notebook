@@ -1,5 +1,5 @@
 # The documented way in. Every target is a disposable container over the
-# committed compose file — nothing here depends on an image, container or volume
+# committed compose file - nothing here depends on an image, container or volume
 # that only exists because an earlier run created one.
 #
 # The uid/gid are passed through so bind-mounted writes land owned by whoever is
@@ -22,14 +22,14 @@ image: ## Build the dev and wine images (cached; slow only the first time)
 	$(COMPOSE) build dev win
 
 # Split so `build` and `win` each depend only on the node_modules volume they
-# actually read. Plain `npm install`, not `npm ci` — `ci` wipes and reinstalls
+# actually read. Plain `npm install`, not `npm ci` - `ci` wipes and reinstalls
 # node_modules from nothing every single time, even when the lockfile is
 # already satisfied, which would turn every `make build`/`make win` into a
 # full reinstall. `install` (below) is the human-facing "do both" entry point;
 # `build`/`win` depend on the one-service targets directly so neither can run
 # against a volume nothing has ever installed into (which is exactly how the
 # win service first hit "a range cannot be resolved without electron installed
-# in node_modules" — a fresh win_node_modules volume that `make win` had no
+# in node_modules" - a fresh win_node_modules volume that `make win` had no
 # dependency forcing it to populate).
 install-dev: ## Install node_modules into the dev volume
 	$(COMPOSE) run --rm dev npm install
@@ -65,7 +65,7 @@ check: ## Every check script, the same set CI runs
 
 win: build install-win ## Windows NSIS installer, via wine
 	@# WINEPREFIX (Dockerfile.win) points at /cache/wine/prefix, a subdirectory
-	@# that does not exist in a fresh win_cache volume — only its sticky-1777
+	@# that does not exist in a fresh win_cache volume - only its sticky-1777
 	@# parent /cache/wine does, owned by root from the image. Pre-create the
 	@# prefix dir ourselves (as this container's non-root user, same uid/gid as
 	@# the host) so wine finds a directory it already owns instead of refusing
@@ -73,8 +73,8 @@ win: build install-win ## Windows NSIS installer, via wine
 	@# configuration directory there".
 	$(COMPOSE) run --rm win sh -c 'mkdir -p "$$WINEPREFIX" && npx electron-builder --win --publish never'
 
-win-dir: build ## Unpacked win32 folder — no wine, no installer, quickest
-	@# signExecutable:false (not signAndEditExecutable:false) — the latter also
+win-dir: build ## Unpacked win32 folder - no wine, no installer, quickest
+	@# signExecutable:false (not signAndEditExecutable:false) - the latter also
 	@# skips icon/version-metadata editing, which is why the built exe used to
 	@# report itself as "Electron" / "GitHub, Inc." in Windows file properties
 	@# instead of this app's own name. No certificate is configured either way,
@@ -82,11 +82,11 @@ win-dir: build ## Unpacked win32 folder — no wine, no installer, quickest
 	$(COMPOSE) run --rm dev npx electron-builder --win --dir --publish never \
 		--config.win.signExecutable=false
 
-deploy: win-dir ## Build and put the app at $(APP_DIR) — close the app first
+deploy: win-dir ## Build and put the app at $(APP_DIR) - close the app first
 	@# The staging directory is keyed on this process's pid, and that is not
 	@# fussiness: two deploys running at once both used "$(APP_DIR).new", so one
 	@# deleted the folder the other was still filling. The result passed every
-	@# check the target made and left 27 of 74 files on the disk — an app that
+	@# check the target made and left 27 of 74 files on the disk - an app that
 	@# would start and then fail on a missing library. Concurrent runs now cannot
 	@# see each other's staging.
 	@stage="$(APP_DIR).stage-$$$$"; \
@@ -95,13 +95,13 @@ deploy: win-dir ## Build and put the app at $(APP_DIR) — close the app first
 	src=$$(find dist/win-unpacked -type f | wc -l); \
 	dst=$$(find "$$stage" -type f | wc -l); \
 	if [ "$$src" != "$$dst" ]; then \
-		echo "copy came out $$dst of $$src files — leaving $(APP_DIR) as it was"; \
+		echo "copy came out $$dst of $$src files - leaving $(APP_DIR) as it was"; \
 		rm -rf "$$stage"; exit 1; \
 	fi; \
 	if [ -d "$(APP_DIR)" ]; then \
 		rm -rf "$$stage.old"; \
 		mv "$(APP_DIR)" "$$stage.old" || { \
-			echo "could not replace $(APP_DIR) — is the app still running?"; \
+			echo "could not replace $(APP_DIR) - is the app still running?"; \
 			rm -rf "$$stage"; exit 1; }; \
 	fi; \
 	mv "$$stage" "$(APP_DIR)" || { \
