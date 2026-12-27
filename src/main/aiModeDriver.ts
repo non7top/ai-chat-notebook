@@ -1,5 +1,6 @@
-import type { WebFrameMain } from 'electron';
+import type { WebContents, WebFrameMain } from 'electron';
 import { getAiModeNavState, getAiModeWebContents } from './aiModeView';
+import type { Attachment } from './attach';
 
 // Google AI Mode page structure, confirmed by hand against a live signed-in
 // session over CDP on 2026-08-21 (app 0.2.1, Chrome 150). Recorded here
@@ -1319,4 +1320,159 @@ export async function waitForTurnsToSettle(timeoutMs = 60_000): Promise<number> 
   }
   if (last > 0) return last;
   throw new Error('Conversation did not render within the timeout');
+}
+
+/* ------------------------------------------------------------- prompting */
+
+// Labels are the English UI's; they were read off the live page.
+const VISIBLE = '(e) => !!e && e.getBoundingClientRect().width > 0';
+
+export interface AnswerState {
+  turns: number;
+  /** The newest turn carries the rating buttons, which only a finished answer has. */
+  done: boolean;
+  chars: number;
+  threadId: string | null;
+  captcha: boolean;
+  composer: boolean;
+}
+
+export async function readAnswerState(): Promise<AnswerState> {
+  return run<AnswerState>(
+    `(() => {
+      const visible = ${VISIBLE};
+      const turns = document.querySelectorAll('div.CKgc1d');
+      const last = turns[turns.length - 1];
+      return {
+        ok: true,
+        turns: turns.length,
+        done: !!last && visible(last.querySelector('button[aria-label="Good response"]')),
+        chars: last ? last.innerText.length : 0,
+        threadId: new URLSearchParams(location.search).get('mtid'),
+        captcha: location.pathname.startsWith('/sorry'),
+        composer: [...document.querySelectorAll('textarea[placeholder="Ask anything"]')].some(visible),
+      };
+    })()`,
+    5000,
+  );
+}
+
+/** Longer prompts are pasted, as a person would. */
+const TYPED_LIMIT = 300;
+
+const wait = (min: number, max: number) =>
+  new Promise((resolve) => setTimeout(resolve, min + Math.random() * (max - min)));
+
+const BOX = `[...document.querySelectorAll('textarea[placeholder="Ask anything"]')].find(${VISIBLE})`;
+
+async function promptBoxText(): Promise<string> {
+  const { value } = await run<{ value: string }>(
+    `(() => ({ ok: true, value: (${BOX})?.value ?? '' }))()`,
+  );
+  return value;
+}
+
+async function selectPromptBox(): Promise<void> {
+  await run(`(() => {
+    const box = ${BOX};
+    if (!box) return { ok: false, error: 'No prompt box on the page' };
+    box.focus();
+    box.select();
+    return { ok: true };
+  })()`);
+}
+
+async function clickAt(webContents: WebContents, at: { x: number; y: number }): Promise<void> {
+  const zoom = webContents.getZoomFactor();
+  const x = Math.round(at.x * zoom);
+  const y = Math.round(at.y * zoom);
+  webContents.sendInputEvent({ type: 'mouseMove', x, y });
+  await wait(120, 350);
+  webContents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+  await wait(60, 140);
+  webContents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
+}
+
+async function pressEnter(webContents: WebContents): Promise<void> {
+  webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Return' });
+  webContents.sendInputEvent({ type: 'char', keyCode: '\r' });
+  await wait(60, 140);
+  webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+}
+
+/** Puts files on the prompt being written; submitPrompt waits for the upload. */
+export async function attachFiles(files: Attachment[]): Promise<void> {
+  if (files.length === 0) return;
+  // The page only creates its file inputs once this menu has been opened.
+  await run(
+    `(async () => {
+      const menu = [...document.querySelectorAll('button[aria-label="Add files, tools, and select a model"]')]
+        .find(${VISIBLE});
+      if (!menu) return { ok: false, error: 'No attach menu on the page' };
+      menu.click();
+      await new Promise((r) => setTimeout(r, 800));
+      const files = ${JSON.stringify(files)};
+      const images = files.every((f) => f.mime.startsWith('image/'));
+      const input = [...document.querySelectorAll('input[type=file]')]
+        .find((i) => (images ? i.accept.includes('image/') : i.accept === ''));
+      if (!input) return { ok: false, error: 'The page offers no way to attach these files' };
+      const data = new DataTransfer();
+      for (const f of files) {
+        const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+        data.items.add(new File([bytes], f.name, { type: f.mime }));
+      }
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      document.body.click();
+      return { ok: true };
+    })()`,
+    60_000,
+  );
+}
+
+/** Types a prompt into the panel and sends it, by Enter or by clicking Send. */
+export async function submitPrompt(prompt: string): Promise<void> {
+  const webContents = getAiModeWebContents();
+  webContents.focus();
+  await selectPromptBox();
+  await wait(300, 900);
+  if (prompt.length > TYPED_LIMIT) {
+    await webContents.insertText(prompt);
+  } else {
+    for (const char of prompt) {
+      // A pressed Enter would send, so line breaks are inserted instead.
+      if (char === '\n') await webContents.insertText(char);
+      else webContents.sendInputEvent({ type: 'char', keyCode: char });
+      await wait(40, char === ' ' ? 220 : 130);
+    }
+  }
+  await wait(400, 1200);
+  // Whatever the keystrokes lost or the page rewrote, send what was asked.
+  if ((await promptBoxText()) !== prompt) {
+    await selectPromptBox();
+    await webContents.insertText(prompt);
+    await wait(300, 700);
+  }
+
+  // Send appears once the page has seen the text, and is disabled during an upload.
+  for (let attempt = 0; attempt < 240; attempt += 1) {
+    const { at } = await run<{ at: { x: number; y: number } | null }>(`(() => {
+      const send = [...document.querySelectorAll('button[aria-label="Send"]')].find(${VISIBLE});
+      if (!send || send.disabled || send.ariaDisabled === 'true') return { ok: true, at: null };
+      const r = send.getBoundingClientRect();
+      const spot = () => 0.3 + Math.random() * 0.4;
+      return { ok: true, at: { x: r.x + r.width * spot(), y: r.y + r.height * spot() } };
+    })()`);
+    if (at) {
+      if (Math.random() < 0.5) await pressEnter(webContents);
+      else await clickAt(webContents, at);
+      await wait(1500, 2000);
+      // Not retried: a second attempt could send the prompt twice. Trimmed,
+      // because an Enter the page ignored leaves a line break behind.
+      if ((await promptBoxText()).trim() === prompt) throw new Error('The prompt was not sent');
+      return;
+    }
+    await wait(250, 250);
+  }
+  throw new Error('Send never became ready; nothing was sent');
 }

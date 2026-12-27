@@ -11,6 +11,7 @@ import {
   setMenuRebuilder,
 } from './main/ipc';
 import { startCdpProxy } from './main/cdpProxy';
+import { askInPanel } from './main/harvest';
 import { MCP_PORT, readMcpConfig, startMcpServer, writeMcpConfig } from './main/mcpServer';
 import {
   createAiModeView,
@@ -218,7 +219,11 @@ async function setMcpRunning(on: boolean): Promise<void> {
     return;
   }
   if (mcpServer) return;
-  mcpServer = await startMcpServer(readMcpConfig(app.getPath('userData')).token);
+  mcpServer = await startMcpServer(
+    readMcpConfig(app.getPath('userData')).token,
+    MCP_PORT,
+    askInPanel,
+  );
 }
 
 const mcpFailed = (error: unknown) =>
@@ -591,8 +596,8 @@ const createWindow = () => {
               type: 'checkbox',
               checked: mcpServer !== null,
               toolTip:
-                `Lets an agent on this machine read the archive at 127.0.0.1:${MCP_PORT}. ` +
-                'What it reads is sent to its model provider.',
+                `Lets an agent on this machine read the archive and ask AI Mode as you, at ` +
+                `127.0.0.1:${MCP_PORT}. What it reads is sent to its model provider.`,
               click: (item) => {
                 const userData = app.getPath('userData');
                 const enabled = item.checked;

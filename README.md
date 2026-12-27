@@ -74,8 +74,11 @@ installing. It reads the same data directory as the installed build.
 
 ## MCP server
 
-**MCP -> Enable MCP server** lets an agent on the same machine read the archive:
-folders, conversations, search and images. It is off by default, listens only on
+**MCP -> Enable MCP server** lets an agent on the same machine read the archive
+(folders, conversations, search, images) and send prompts to AI Mode with `ask`,
+as you, including image generation. `ask` can upload any file the app can open,
+so an agent misled by what it reads could send one to Google. Automated queries may get your Google account
+challenged or restricted. It is off by default, listens only on
 `127.0.0.1:8765`, requires a token, and works while the app is open. **MCP ->
 Copy the Claude Code setup command** gives the line that connects Claude Code.
 Whatever the agent reads goes to its model provider.
