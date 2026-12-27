@@ -72,6 +72,14 @@ cycle guard rejects a self-nesting move.
 Releases also carry `AI Chat Notebook-Portable-<version>.exe`, which runs without
 installing. It reads the same data directory as the installed build.
 
+## MCP server
+
+**MCP -> Enable MCP server** lets an agent on the same machine read the archive:
+folders, conversations, search and images. It is off by default, listens only on
+`127.0.0.1:8765`, requires a token, and works while the app is open. **MCP ->
+Copy the Claude Code setup command** gives the line that connects Claude Code.
+Whatever the agent reads goes to its model provider.
+
 ## Development
 
 All tooling runs in disposable Docker containers - nothing needs to be
