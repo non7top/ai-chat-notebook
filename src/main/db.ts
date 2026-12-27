@@ -17,7 +17,7 @@ let db: DatabaseSync;
 let assetsDir: string;
 
 // Whether the SQLite that Node bundles was built with FTS5. Not guaranteed,
-// and there's no version number that answers it — the only reliable test is
+// and there's no version number that answers it - the only reliable test is
 // to try creating one. Search falls back to LIKE over messages.text when this
 // is false, which is fine at this scale (hundreds of conversations).
 let fts5Available = false;
@@ -114,7 +114,7 @@ export function initDb(userDataPath: string): void {
     -- without having lost either.
     --
     -- Learned the hard way. Every automatic grouping rule tried here was wrong
-    -- in at least one real case — collapsing distinct conversations that opened
+    -- in at least one real case - collapsing distinct conversations that opened
     -- alike, or discarding the second of two identical prompts entirely. Keeping
     -- the originals means those mistakes cost a re-derivation rather than data.
     CREATE TABLE IF NOT EXISTS source_entries (
@@ -136,7 +136,7 @@ export function initDb(userDataPath: string): void {
     CREATE INDEX IF NOT EXISTS source_entries_key ON source_entries(query_key);
 
     -- Which source records a conversation was built from. Many-to-one, because
-    -- gluing several entries into one conversation is expected — and
+    -- gluing several entries into one conversation is expected - and
     -- many-to-many, because one entry can be evidence for two conversations
     -- Google cloned apart.
     --
@@ -154,7 +154,7 @@ export function initDb(userDataPath: string): void {
 
     -- Takeout entries. Deliberately NOT chats: an export carries no thread id,
     -- so nothing in it can identify a conversation, and an importer that
-    -- created chats from it invented 736 of them out of 981 entries — mostly
+    -- created chats from it invented 736 of them out of 981 entries - mostly
     -- individual turns wearing a conversation's clothes.
     --
     -- These are records of "a prompt was submitted at this exact time", which
@@ -199,7 +199,7 @@ export function initDb(userDataPath: string): void {
   ensureColumn('chats', 'sources', 'sources TEXT');
   // How many export entries were folded into this conversation. Grouping
   // successive snapshots is correct, but doing it invisibly hides that three
-  // records were collapsed into one — and that is exactly where a wrong
+  // records were collapsed into one - and that is exactly where a wrong
   // grouping would be spotted.
   ensureColumn('chats', 'takeout_entries', 'takeout_entries INTEGER NOT NULL DEFAULT 0');
   // Existing links predate the distinction and are all the importer's own, so
@@ -209,7 +209,7 @@ export function initDb(userDataPath: string): void {
   // How started_at was arrived at, because the dates in this archive are not
   // equally trustworthy and a bare date hides that. 'takeout' came from the
   // export, 'activity' from the activity log's own stamp, and 'placeholder' is
-  // the moment the app first stored the conversation — a stand-in for a date
+  // the moment the app first stored the conversation - a stand-in for a date
   // nothing knows, kept so a conversation captured from the panel is not
   // undateable forever, and marked so it is never mistaken for the real thing.
   // NULL means no date at all. Existing rows with a date got it from the export
@@ -222,20 +222,20 @@ export function initDb(userDataPath: string): void {
   // Left NULL for everything captured before this existed, and NULL counts as
   // an image rather than as furniture. Backfilling it would mean guessing from
   // the URL, and both uploads and freshly generated images arrive as data: URIs
-  // with no host to guess from — mislabelling a real generated image as a
+  // with no host to guess from - mislabelling a real generated image as a
   // preview would be worse than the over-count it replaces. Re-capturing a
   // conversation classifies its images properly.
   ensureColumn('assets', 'kind', 'kind TEXT');
   // Simhash of the thread's opening exchange, for matching one thread across
-  // sources. Stored on both sides — written here for panel captures and kept on
-  // each entry for the export — but nothing matches on it yet: a threshold
+  // sources. Stored on both sides - written here for panel captures and kept on
+  // each entry for the export - but nothing matches on it yet: a threshold
   // trades false matches against missed ones, and with ~300 threads still
   // uncaptured there are no real pairs to choose one against. Collecting it now
   // is what makes that choice possible later.
   ensureColumn('chats', 'text_fingerprint', 'text_fingerprint TEXT');
   // What happened last time this thread's export link was opened.
   //
-  // NULL means never tried, or tried and failed transiently — worth another go.
+  // NULL means never tried, or tried and failed transiently - worth another go.
   // 'rejected' means the page's answer did not match the export's, which is what
   // a link that re-runs its prompt looks like, and that is a property of the link
   // rather than of the moment: retrying gains nothing. Without this the queue
@@ -247,7 +247,7 @@ export function initDb(userDataPath: string): void {
   ensureColumn('chats', 'link_note', 'link_note TEXT');
   // A folder's colour and icon, so a thread can carry a visible mark of where it
   // belongs. Without one, "which group is this in" is only answerable by
-  // clicking through the tree one folder at a time — and the list is where the
+  // clicking through the tree one folder at a time - and the list is where the
   // question is actually asked.
   //
   // The colour is a palette KEY, not a hex value: the app owns the palette, so
@@ -278,7 +278,7 @@ export function initDb(userDataPath: string): void {
   db.exec('CREATE INDEX IF NOT EXISTS entries_link_state ON source_entries(link_state);');
   // A thread climbing Google's list is the only signal this archive gets that a
   // conversation GREW. The sidebar is ordered by last activity, so an old thread
-  // that gained a turn appears above threads that have not changed — which means
+  // that gained a turn appears above threads that have not changed - which means
   // "what needs re-reading" is answerable without opening anything.
   //
   // moved_up_at is set when a harvest sees a thread at a better position than it
@@ -290,12 +290,12 @@ export function initDb(userDataPath: string): void {
   ensureColumn('chats', 'moved_up_at', 'moved_up_at TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS chats_moved_up ON chats(moved_up_at) WHERE moved_up_at IS NOT NULL;');
   ensureColumn('folders', 'color', 'color TEXT');
-  // One character, an emoji in practice. Not a fixed icon set — this archive is
+  // One character, an emoji in practice. Not a fixed icon set - this archive is
   // one person's topics, and any set chosen here would be the wrong set.
   ensureColumn('folders', 'icon', 'icon TEXT');
   db.exec("UPDATE chats SET date_basis = 'takeout' WHERE started_at IS NOT NULL AND date_basis IS NULL");
   // Threads listed before harvest stamped a placeholder. They have no date at
-  // all, so the sort files them below everything — the bottom of a 2863-row
+  // all, so the sort files them below everything - the bottom of a 2863-row
   // list, which is indistinguishable from not being there.
   //
   // last_seen_at rather than now: it is when the app actually saw the thread,
@@ -312,7 +312,7 @@ export function initDb(userDataPath: string): void {
   // examined.
   //
   // This exists because the question "how many turns still hold inline images"
-  // was answered by LIKE '%data:image%' over messages.html — and that column is
+  // was answered by LIKE '%data:image%' over messages.html - and that column is
   // most of a 959MB file. node:sqlite is synchronous, so the scan ran on the
   // main process's only thread: measured at 79 seconds cold, and it sat on the
   // startup path, which is what the dead window on launch was. Answered from an
@@ -320,7 +320,7 @@ export function initDb(userDataPath: string): void {
   ensureColumn('messages', 'has_inline', 'has_inline INTEGER');
   db.exec('CREATE INDEX IF NOT EXISTS messages_has_inline ON messages(has_inline);');
   // Maintained by trigger rather than at each write site, because there are four
-  // of them — three inserts and the repair pass's rewrite — and a count that
+  // of them - three inserts and the repair pass's rewrite - and a count that
   // silently stops matching reality is worse than no count at all. A trigger
   // cannot be forgotten by a fifth.
   //
@@ -373,7 +373,7 @@ function noteSource(chatId: number, source: string): void {
  *
  * Returns null for anything not actually inside the assets directory. Such a
  * path would come back with leading ".." segments and, resolved against the
- * assets base in the renderer, would point outside the archive entirely — so
+ * assets base in the renderer, would point outside the archive entirely - so
  * the answer to "where is this image" becomes "somewhere else on this disk".
  * Nothing should produce one; that is the reason to refuse it here rather than
  * assume it cannot happen.
@@ -401,7 +401,7 @@ function assetHrefFor(localPath: string | null): string | null {
  * written to; a byte copy of a live SQLite file can land mid-transaction and
  * produce something that opens and is subtly wrong, which is the worst possible
  * outcome for a backup. VACUUM INTO takes a read transaction and writes a
- * complete, defragmented database — and it refuses rather than overwriting, so a
+ * complete, defragmented database - and it refuses rather than overwriting, so a
  * backup can never silently clobber an older one.
  *
  * Assets are copied beside it, because a database of conversations whose images
@@ -421,13 +421,13 @@ export async function exportArchive(
   const dbPath = path.join(destDir, 'notebook.sqlite');
   if (fs.existsSync(dbPath)) {
     throw new Error(
-      `${dbPath} already exists. Pick an empty folder — refusing to overwrite an existing backup.`,
+      `${dbPath} already exists. Pick an empty folder - refusing to overwrite an existing backup.`,
     );
   }
 
   onProgress?.({ phase: 'database', done: 0, total: 0 });
   // Yielded before the blocking call so the phase actually paints. VACUUM INTO
-  // cannot be broken up — node:sqlite is synchronous — but it is seconds, where
+  // cannot be broken up - node:sqlite is synchronous - but it is seconds, where
   // the asset copy below is minutes.
   await new Promise((resolve) => setTimeout(resolve, 0));
   // The path is interpolated because VACUUM INTO takes no parameters. Quotes are
@@ -458,7 +458,7 @@ export async function exportArchive(
     walk(assetsSource);
 
     // Copied in batches with the thread handed back between them. cpSync over
-    // the whole tree froze every window for the duration — synchronous work in
+    // the whole tree froze every window for the duration - synchronous work in
     // the main process blocks the compositor, so the app was not slow, it was
     // unresponsive with nothing on screen to say why.
     const BATCH = 200;
@@ -528,7 +528,7 @@ export async function importArchive(
 ): Promise<{ movedTo: string }> {
   const manifestPath = path.join(srcDir, 'manifest.json');
   if (!fs.existsSync(manifestPath)) {
-    throw new Error(`No manifest.json in ${srcDir} — that is not an archive folder.`);
+    throw new Error(`No manifest.json in ${srcDir} - that is not an archive folder.`);
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as { format?: string };
   if (manifest.format !== 'ai-chat-notebook-archive') {
@@ -691,7 +691,7 @@ export function moveFolder(id: number, newParentId: number | null): void {
   db.prepare('UPDATE folders SET parent_id = ? WHERE id = ?').run(newParentId, id);
 }
 
-// Nested folders cascade; the chats inside them do not — chats fall back to
+// Nested folders cascade; the chats inside them do not - chats fall back to
 // Unfiled via ON DELETE SET NULL. Deleting a folder is a filing decision, not
 // a decision to throw away conversations that may be the only surviving copy.
 export function deleteFolder(id: number): void {
@@ -723,7 +723,7 @@ interface ChatSummaryRow {
 
 // COALESCE order is the display rule in one place: a title typed by hand wins
 // over whatever was harvested, and an unnamed conversation still needs to
-// render as something — being unnamed is the whole reason this app exists.
+// render as something - being unnamed is the whole reason this app exists.
 const CHAT_TITLE_SQL = "COALESCE(NULLIF(user_title, ''), NULLIF(title, ''), '(untitled)')";
 
 const CHAT_SUMMARY_SQL = `
@@ -749,7 +749,7 @@ const CHAT_SUMMARY_SQL = `
          (SELECT COUNT(DISTINCT a.sha256) FROM assets a
            WHERE a.chat_id = c.id AND a.kind = 'other') AS preview_count,
          -- link_count is NOT here. It counts anchors by REPLACE over
-         -- messages.html, and that column holds 105MB — so computing it per row
+         -- messages.html, and that column holds 105MB - so computing it per row
          -- meant every list query scanned the whole of it, and switching folders
          -- locked the window for five seconds. Only the reader shows the number,
          -- and the reader looks at one thread; getChat computes it there.
@@ -757,7 +757,7 @@ const CHAT_SUMMARY_SQL = `
          -- Two restrictions, and an earlier version had neither, which is why
          -- conversations that begin with text were showing an unrelated picture:
          --
-         -- 1. The opening turn pair only (seq 0 or 1) — the question's own
+         -- 1. The opening turn pair only (seq 0 or 1) - the question's own
          --    upload, or the first picture generated in answer to it. Taking
          --    the earliest image anywhere meant a conversation whose seventh
          --    answer happened to contain a picture was represented by it.
@@ -766,9 +766,9 @@ const CHAT_SUMMARY_SQL = `
          --    nothing qualified, because every image captured before the column
          --    existed is NULL and that is most of the archive. Refusing to guess
          --    produced no thumbnails at all, which is a worse answer than the
-         --    occasional wrong one. Restriction 1 carries the weight here — a
+         --    occasional wrong one. Restriction 1 carries the weight here - a
          --    favicon in the opening turn is rare, where favicons ten turns deep
-         --    are the norm — and re-capturing a thread classifies its images
+         --    are the norm - and re-capturing a thread classifies its images
          --    properly.
          --
          -- Export images have no turn to sit in, and are allowed on their own
@@ -783,7 +783,7 @@ const CHAT_SUMMARY_SQL = `
            LIMIT 1) AS title_image,
          -- The folder this thread is in, so the list can show where it belongs.
          -- A LEFT JOIN on a primary key over a handful of folder rows, NOT a
-         -- correlated subquery — the last per-row lookup added here scanned
+         -- correlated subquery - the last per-row lookup added here scanned
          -- 105MB of stored answers and locked the window for five seconds on
          -- every folder switch.
          f.name AS folder_name, f.color AS folder_color, f.icon AS folder_icon
@@ -803,7 +803,7 @@ function toSummary(row: ChatSummaryRow): ChatSummary {
     imageCount: row.image_count,
     previewCount: row.preview_count,
     // Zero in a summary. The list does not show it, and finding out costs a scan
-    // of every stored answer — see the note in CHAT_SUMMARY_SQL.
+    // of every stored answer - see the note in CHAT_SUMMARY_SQL.
     linkCount: 0,
     // Relative, matching what is stored in turn HTML, so the renderer resolves
     // both the same way against the real assets directory.
@@ -829,17 +829,17 @@ export type { ChatScope };
  *
  * The tree named five scopes and put a number on none of them, so "Unfiled" and
  * "All threads" were two rows that looked the same and listed nearly the same
- * 2848 conversations — nothing on screen said that 2846 of them were unfiled,
+ * 2848 conversations - nothing on screen said that 2846 of them were unfiled,
  * which is the single most useful fact about this archive's state.
  *
  * Every count here uses the SAME predicate as the query that fills the pane it
- * labels — merged_into IS NULL, and the scope's own clause. A count that
+ * labels - merged_into IS NULL, and the scope's own clause. A count that
  * disagrees with the list it sits beside is worse than no count, because the
  * list is then the thing that looks wrong.
  *
  * One round trip rather than one per row: it is called on every reload, and six
  * synchronous IPC hops on the main thread is how the last performance complaint
- * started. All of it is over `chats` — 2848 rows, indexed — and measured under a
+ * started. All of it is over `chats` - 2848 rows, indexed - and measured under a
  * millisecond.
  */
 export function scopeCounts(): ScopeCounts {
@@ -862,7 +862,7 @@ export function scopeCounts(): ScopeCounts {
       `SELECT COUNT(*) AS n ${live}
          AND NOT EXISTS (SELECT 1 FROM messages m2 WHERE m2.chat_id = c.id)`,
     ),
-    // Entries, not threads — counted from the entry side for the same reason
+    // Entries, not threads - counted from the entry side for the same reason
     // listChats returns nothing for that scope: they are a different kind of
     // thing and the pane that shows them is a different pane.
     orphans: one(
@@ -877,33 +877,33 @@ export function listChats(scope: ChatScope): ChatSummary[] {
   // merged_into IS NULL everywhere: a chat merged away is kept (so the merge
   // stays undoable) but must not show up as a separate conversation.
   const base = `${CHAT_SUMMARY_SQL} WHERE c.merged_into IS NULL`;
-  // Newest first, by the thread's own date — now that threads HAVE dates.
+  // Newest first, by the thread's own date - now that threads HAVE dates.
   //
   // This used to order by list_rank alone, Google's sidebar position, because
   // that was the only recency signal in existence: no timestamp was rendered
   // anywhere and a bulk harvest stamped last_seen_at identically across 300
   // rows. Both premises are now false. The export dates a thread to the second,
   // the panel to the day, and once dates are on screen an order that ignores
-  // them reads as sorted backwards — which is what it looked like.
+  // them reads as sorted backwards - which is what it looked like.
   //
   // A placeholder date sorts as a date, like every other kind.
   //
   // It used to be excluded from the first key, on the reasoning that "the app
   // saved this today" should not outrank a genuinely recent thread. The
   // consequence was the opposite of what anyone wants: a thread just harvested
-  // has no date yet, so it went below all 2800 dated ones — the newest rows in
+  // has no date yet, so it went below all 2800 dated ones - the newest rows in
   // the archive sorted last, at position 2820.
   //
   // And the reasoning was weak anyway. A thread with no date is one nothing knows
   // the date of, so any position is a guess; "when it was first seen" is the best
   // guess available and it matches what a person expects of a list they just added
-  // to. The faint italic "saved" on those rows is what keeps the guess honest —
+  // to. The faint italic "saved" on those rows is what keeps the guess honest -
   // the uncertainty belongs in the label, not in the ordering.
   const order = `
     ORDER BY CASE WHEN c.started_at IS NULL THEN 1 ELSE 0 END,
              -- As an INSTANT, not as text. The archive holds three date shapes at
-             -- once — measured: 2024 threads with a +hh:mm offset, 830 in UTC
-             -- with a trailing Z, and 18 with no zone at all — because the export
+             -- once - measured: 2024 threads with a +hh:mm offset, 830 in UTC
+             -- with a trailing Z, and 18 with no zone at all - because the export
              -- carries local offsets while every date this app writes itself is
              -- toISOString. Compared as strings, '...T11:22:53.000Z' sorts BEFORE
              -- '...T18:22:53+07:00' even though they are the same moment, so a
@@ -936,14 +936,14 @@ export function listChats(scope: ChatScope): ChatSummary[] {
       db.prepare(`${base} AND c.folder_id IS NOT NULL${order}`).all() as unknown as ChatSummaryRow[]
     ).map(toSummary);
   }
-  // Orphans are raw entries, not conversations — they are listed by
+  // Orphans are raw entries, not conversations - they are listed by
   // orphanSourceEntries and rendered on their own. Returning nothing here
   // matters: without this branch the scope fell through to the folder query
   // and `scope.id` was undefined, which quietly matched no rows and looked
   // like "no orphans" rather than "wrong query".
   if (scope.kind === 'orphans') return [];
   // Threads the app knows of but holds nothing for. Ordered like the rest, so
-  // the ones Google listed most recently come first — those are the ones a
+  // the ones Google listed most recently come first - those are the ones a
   // capture is most likely to still find.
   if (scope.kind === 'empty') {
     return (
@@ -957,6 +957,62 @@ export function listChats(scope: ChatScope): ChatSummary[] {
   return (
     db.prepare(`${base} AND c.folder_id = ?${order}`).all(scope.id) as unknown as ChatSummaryRow[]
   ).map(toSummary);
+}
+
+export function searchChats(
+  query: string,
+  limit: number,
+): { id: number; title: string; startedAt: string | null; snippet: string | null }[] {
+  // SQLite's LOWER and LIKE fold ASCII only, and this archive is not all ASCII.
+  db.function('ulower', { deterministic: true }, (value) => String(value ?? '').toLowerCase());
+  const needle = query.toLowerCase();
+  return db
+    .prepare(
+      `SELECT c.id, ${CHAT_TITLE_SQL} AS title, c.started_at AS startedAt,
+              (SELECT SUBSTR(m.text, MAX(INSTR(ulower(m.text), ?1) - 80, 1), 240)
+                 FROM messages m
+                WHERE m.chat_id = c.id AND INSTR(ulower(m.text), ?1) > 0
+                ORDER BY m.seq LIMIT 1) AS snippet
+         FROM chats c
+        WHERE c.merged_into IS NULL
+          AND (INSTR(ulower(${CHAT_TITLE_SQL}), ?1) > 0 OR snippet IS NOT NULL)
+        ORDER BY CAST(strftime('%s', c.started_at) AS INTEGER) DESC
+        LIMIT ?2`,
+    )
+    .all(needle, limit) as unknown as {
+    id: number;
+    title: string;
+    startedAt: string | null;
+    snippet: string | null;
+  }[];
+}
+
+export interface ImageRef {
+  id: number;
+  turn: number | null;
+  kind: string | null;
+  mime: string;
+  bytes: number;
+}
+
+/** A conversation's images, without the small 'other' ones that are page furniture. */
+export function listChatImages(chatId: number): ImageRef[] {
+  return db
+    .prepare(
+      `SELECT a.id, m.seq AS turn, a.kind, a.mime, a.bytes
+         FROM assets a LEFT JOIN messages m ON m.id = a.message_id
+        WHERE a.chat_id = ? AND NOT (COALESCE(a.kind, '') = 'other' AND a.bytes < 4096)
+        ORDER BY m.seq, a.id`,
+    )
+    .all(chatId) as unknown as ImageRef[];
+}
+
+/** Null when unknown, or when the stored path points outside the image store. */
+export function getImageFile(id: number): { path: string; mime: string; bytes: number } | null {
+  const row = db
+    .prepare('SELECT local_path AS path, mime, bytes FROM assets WHERE id = ?')
+    .get(id) as unknown as { path: string; mime: string; bytes: number } | undefined;
+  return row && assetHrefFor(row.path) ? row : null;
 }
 
 export function getChat(id: number): ChatDetail | null {
@@ -990,19 +1046,19 @@ export function getChat(id: number): ChatDetail | null {
   // Which of this thread's images are page furniture rather than content.
   //
   // The reader renders the stored HTML and cannot tell one <img> from another,
-  // so a rich link preview came out at its natural size — a thread with thirteen
+  // so a rich link preview came out at its natural size - a thread with thirteen
   // of them was mostly a column of giant YouTube buttons with the answer
   // squeezed between them. The kinds are known here, so the reader is told which
   // paths to render small.
   //
-  // BOUNDED BY SIZE as well as kind, and only as a fallback — the reader now
+  // BOUNDED BY SIZE as well as kind, and only as a fallback - the reader now
   // decides from Google's own markup (img.IpiY3d) and consults this list only for
   // images the markup said nothing about.
   //
   // 'other' is where everything unrecognised lands: 43,682 of 46,814 assets, with
   // a median of 2,172 bytes. Handing that whole bucket to the reader as "page
   // furniture" shrank 93% of the archive's pictures to the size of a letter. The
-  // 4KB bound keeps the favicons it was meant for — 35,430 of them are under it —
+  // 4KB bound keeps the favicons it was meant for - 35,430 of them are under it -
   // and stops it claiming the 2,359 images above 12KB that are plainly content.
   const previewPaths = (
     db
@@ -1019,7 +1075,7 @@ export function getChat(id: number): ChatDetail | null {
   // The export puts its images in a cell BESIDE the conversation rather than
   // inside a turn, so there is nothing in any turn's HTML that references them
   // and no honest way to say which exchange they came from. They were being
-  // stored, counted, and then never shown — which is the same as losing them from
+  // stored, counted, and then never shown - which is the same as losing them from
   // a reader's point of view. Rendered as the thread's own strip instead, with
   // the reader saying plainly that their position is unknown.
   const unplacedImagePaths = (
@@ -1072,7 +1128,7 @@ export function getChat(id: number): ChatDetail | null {
 export function setChatsFolder(chatIds: number[], folderId: number | null): number {
   if (chatIds.length === 0) return 0;
   // Ids are numbers from this app's own list, but they are interpolated into
-  // SQL, so they are checked rather than trusted — a non-integer here would be
+  // SQL, so they are checked rather than trusted - a non-integer here would be
   // an injection point in the one query that takes a variable-length list.
   const ids = chatIds.filter((id) => Number.isSafeInteger(id));
   if (ids.length !== chatIds.length) {
@@ -1109,7 +1165,7 @@ export interface UpsertResult {
 
 // The sidebar title IS the thread's opening query (confirmed during recon: a
 // thread with three turns showed its first turn as both the title and the URL's
-// q=). So it doubles as the content key for spotting Google's own duplicates —
+// q=). So it doubles as the content key for spotting Google's own duplicates -
 // two threads started from the same prompt, which this history really contains.
 function contentKeyFor(title: string): string {
   const normalised = title.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1117,14 +1173,14 @@ function contentKeyFor(title: string): string {
 }
 
 /**
- * Records a thread seen in the history list. Turns are not captured here — a
+ * Records a thread seen in the history list. Turns are not captured here - a
  * list harvest only learns that a conversation exists and what it is called.
  */
 /**
  * A placeholder date that preserves Google's own ordering.
  *
  * One timestamp for a whole run would make every thread in it tie, and the
- * sort's next key is list_rank — so that would work too. It does not survive
+ * sort's next key is list_rank - so that would work too. It does not survive
  * contact with reality: the dates get stamped a few milliseconds apart, ties
  * never form, and started_at DESC decides first. Worse, it decides BACKWARDS.
  * Rank 0 is the newest thread and gets written first, so it ends up with the
@@ -1135,7 +1191,7 @@ function contentKeyFor(title: string): string {
  * So the rank is subtracted from the stamp: rank 0 keeps the moment of the run,
  * rank 1 is a second older, and plain started_at DESC reproduces the sidebar.
  *
- * A second per rank is arbitrary but not meaningless — the spacing IS the
+ * A second per rank is arbitrary but not meaningless - the spacing IS the
  * ordering, and these dates are stand-ins whose only job is to put a thread in
  * the right place until a real date arrives. Even a 300-thread sidebar spreads
  * over five minutes, so they all still read as the same moment.
@@ -1159,7 +1215,7 @@ export function upsertThreadFromList(
 
   if (existing) {
     // last_seen_at moves on every sighting; title is refreshed in case Google
-    // ever revises it, but user_title is never touched — a name typed by hand
+    // ever revises it, but user_title is never touched - a name typed by hand
     // must survive re-harvesting.
     // list_rank is refreshed too: a thread that gained a turn moves to the top
     // of Google's list, and that reordering is the whole change signal.
@@ -1168,7 +1224,7 @@ export function upsertThreadFromList(
     // and a harvest must stay a harvest.
     //
     // Only a strict improvement counts. Equal is no news, and worse is just other
-    // threads moving above it — every thread below an active one drifts down
+    // threads moving above it - every thread below an active one drifts down
     // without anything happening to it, so treating that as a change would flag
     // most of the list every time.
     const climbed = existing.list_rank !== null && listRank < existing.list_rank;
@@ -1187,13 +1243,13 @@ export function upsertThreadFromList(
   }
 
   // Dated on the spot, as a placeholder, for the same reason replaceTurns does
-  // it — and it was missing here, which put every newly listed thread at the
+  // it - and it was missing here, which put every newly listed thread at the
   // BOTTOM of the list until something captured it.
   //
   // The sort puts undated rows last. A thread that has just appeared in Google's
   // sidebar is the newest thing in the archive, and it landed below 2854 dated
   // ones, where nobody would look for it. It climbed to the top later, when
-  // capture finally stamped a date — so the fix already existed one function
+  // capture finally stamped a date - so the fix already existed one function
   // away and this was the only path that skipped it.
   //
   // Safe against the real date arriving later: every path that writes a Takeout
@@ -1235,7 +1291,7 @@ export interface TurnToSave {
 
 export interface AssetToSave {
   messageSeq: number;
-  /** 'generated' | 'upload' | 'other' — see the assets.kind note in initDb. */
+  /** 'generated' | 'upload' | 'other' - see the assets.kind note in initDb. */
   kind: string | null;
   originalUrl: string | null;
   sha256: string;
@@ -1262,8 +1318,8 @@ export function replaceTurns(chatId: number, turns: TurnToSave[], assets: AssetT
     // A conversation read from the panel has no date anywhere: the sidebar list
     // carries none, and the panel's own timestamp is adaptive display text with
     // no machine-readable value behind it (see aiModeDriver.ts). Rather than
-    // leave it undateable forever, record when the app first stored it — which
-    // is a real fact, just not the one wanted — and mark it as a stand-in so it
+    // leave it undateable forever, record when the app first stored it - which
+    // is a real fact, just not the one wanted - and mark it as a stand-in so it
     // is never read as the conversation's own date. A later export supplies the
     // real one and replaces this.
     db.prepare(
@@ -1279,7 +1335,7 @@ export function replaceTurns(chatId: number, turns: TurnToSave[], assets: AssetT
     );
     // The climb has been answered: whatever the thread gained is now stored, so
     // it is no longer outstanding. Cleared HERE rather than in the capture flow
-    // because this is the moment the turns actually land — a run that failed
+    // because this is the moment the turns actually land - a run that failed
     // half way must leave the flag up, and it does.
     db.prepare('UPDATE chats SET moved_up_at = NULL WHERE id = ?').run(chatId);
     db.prepare('DELETE FROM messages WHERE chat_id = ?').run(chatId);
@@ -1331,7 +1387,7 @@ export function replaceTurns(chatId: number, turns: TurnToSave[], assets: AssetT
 }
 
 // There is deliberately no clearTurns(). Clearing before a re-capture is what
-// let a failed re-read wipe a conversation it was supposed to refresh —
+// let a failed re-read wipe a conversation it was supposed to refresh -
 // replaceTurns already swaps old for new inside one transaction, so nothing
 // needs to delete first, and having the function around invites the same
 // mistake again.
@@ -1359,19 +1415,19 @@ export interface ChatToCapture {
   id: number;
   externalId: string;
   title: string;
-  /** Failures on earlier runs — what tells a transient miss from a doomed one. */
+  /** Failures on earlier runs - what tells a transient miss from a doomed one. */
   attempts: number;
 }
 
 /**
  * Conversations still wanting a sidebar capture, in Google's own recency order
- * so the most recent are archived first — that is what a partial run should
+ * so the most recent are archived first - that is what a partial run should
  * leave you with.
  *
  * Two kinds qualify. Ones with no turns at all, and ones whose text came from
  * Takeout: that import gives complete text and exact timestamps but few images,
  * and none of the original uploads. Only the sidebar path restores those, and
- * only while Google still lists the conversation — so a Takeout-sourced chat
+ * only while Google still lists the conversation - so a Takeout-sourced chat
  * stays queued until it has been pulled from the panel.
  */
 /**
@@ -1379,8 +1435,8 @@ export interface ChatToCapture {
  *
  * capture_attempts was recorded from the start and used only for ORDERING, so
  * nothing ever gave up. Measured on the real archive: 18 threads sitting at six
- * and seven attempts each, every one of them failing the same way — "Injected
- * script timed out after 120000ms" — and every run picking up exactly the same
+ * and seven attempts each, every one of them failing the same way - "Injected
+ * script timed out after 120000ms" - and every run picking up exactly the same
  * 18 because there was nothing else to pick. Two minutes per timeout, twice each
  * counting the retry pass. Once capture became a STEP of a flow meant to be run
  * repeatedly, that became most of what running it did.
@@ -1397,7 +1453,7 @@ export const MAX_CAPTURE_ATTEMPTS = 4;
  * chatsWithoutTurns answers "what has nothing yet", which is the right queue for
  * filling gaps and the wrong one for improving what is already there. Measured on
  * the real archive: 365 entries carry a Google id, and that queue would take
- * ZERO of them — 351 because they already have turns from some source. Meanwhile
+ * ZERO of them - 351 because they already have turns from some source. Meanwhile
  * 98 have never been read from threads at all. So pressing "Re-read from threads"
  * by hand produced content on entry after entry while the bulk path reported
  * nothing to do, which is exactly what it was asked about, repeatedly.
@@ -1409,7 +1465,7 @@ export const MAX_CAPTURE_ATTEMPTS = 4;
  * takeout: and entry: ids are excluded: they carry no Google thread id, so the
  * sidebar cannot open them however many times it is asked.
  *
- * Ordered by Google's own list position, newest first — the oldest are the ones
+ * Ordered by Google's own list position, newest first - the oldest are the ones
  * most likely to have been rotated out, so the run gets the reachable ones done
  * before it meets the wall.
  */
@@ -1418,7 +1474,7 @@ export const MAX_CAPTURE_ATTEMPTS = 4;
  *
  * The cheapest possible answer to "what actually needs re-reading". The sidebar
  * is ordered by last activity, so a thread appearing above where it used to sit
- * has had something happen to it — a follow-up turn, most often. Nothing needs to
+ * has had something happen to it - a follow-up turn, most often. Nothing needs to
  * be opened to learn that; the list already said it.
  *
  * This is what makes a check for changes affordable: a fast walk of the top rows
@@ -1477,13 +1533,13 @@ export function countEntriesThatClimbed(): number {
  * hold the better account; these 80 are where a read adds something that is not
  * there.
  *
- * Both entries the user pointed at — #51 at list position 113 and #72 at 144 —
+ * Both entries the user pointed at - #51 at list position 113 and #72 at 144 -
  * were in this group: content from the export only, a link whose verdict was
  * earned on another entry, and a given-up mark from a walk that could not see
  * past row 60. Nothing bulk would take them, and one manual press read each.
  *
  * 'capture' is the stored word for the threads source; see the note on the source
- * vocabulary. Attempt marks are deliberately not consulted — a mark means an
+ * vocabulary. Attempt marks are deliberately not consulted - a mark means an
  * earlier run gave up, which is a fact about that run.
  */
 const NEVER_READ_FROM_THREADS = `merged_into IS NULL
@@ -1571,12 +1627,12 @@ export function chatsWithoutTurns(limit: number, includeExhausted = false): Chat
          -- Excluded: threads that exist only in an export. They have no Google
          -- thread id, so the panel cannot open them however many times it tries,
          -- and queueing them would mark genuinely unrecoverable threads as
-         -- "capture failed" — which reads as a bug rather than as Google having
+         -- "capture failed" - which reads as a bug rather than as Google having
          -- dropped them.
          --
          -- entry:% belongs here for the same reason and was missing. Those are
          -- created by adopting an orphan entry or ungluing one, and they carry no
-         -- thread id either — so every one of them was queued to fail, and a run
+         -- thread id either - so every one of them was queued to fail, and a run
          -- of them together would trip the consecutive-failure abort and stop a
          -- capture that had real work left to do.
          AND c.external_id NOT LIKE 'takeout:%'
@@ -1620,7 +1676,7 @@ export function chatsWithoutTurns(limit: number, includeExhausted = false): Chat
  * Records that Google no longer lists a thread, so nothing tries it again.
  *
  * Counting it as one more ordinary failure meant three further attempts before
- * the cap took it out of the queue — and each attempt is a walk of the whole
+ * the cap took it out of the queue - and each attempt is a walk of the whole
  * sidebar. This is positive evidence rather than a miss: the search ran to the
  * end of the list and the row is not in it. Retrying that gains nothing.
  *
@@ -1703,7 +1759,7 @@ export interface ActivityImportResult {
 
 /**
  * Records Takeout entries as activity. Creates no conversations, renames
- * nothing, and cannot pollute the archive — so a wrong parse costs nothing and
+ * nothing, and cannot pollute the archive - so a wrong parse costs nothing and
  * needs no undo.
  */
 export function importActivity(rows: TakeoutImportRow[]): ActivityImportResult {
@@ -1742,7 +1798,7 @@ export interface TakeoutConversationResult {
   mergedIntoHarvested: number;
   /**
    * Openings shared by more than one entry in this import. None of them were
-   * matched to an existing conversation — see the loop below — so this is the
+   * matched to an existing conversation - see the loop below - so this is the
    * count of conversations left for a person to glue by hand.
    */
   ambiguousOpenings: number;
@@ -1760,7 +1816,7 @@ export interface TakeoutConversationResult {
    * parser has changed repeatedly. A record stored under one version does not
    * answer to the same ref under the next, so it falls out of the keep list, is
    * detached, and nothing re-adds it. Non-zero means records were orphaned
-   * because their identity could not be recomputed — which looks identical to
+   * because their identity could not be recomputed - which looks identical to
    * being orphaned for the legitimate reason, and was invisible until now.
    */
   unidentified: number;
@@ -1768,14 +1824,14 @@ export interface TakeoutConversationResult {
   unreadableDates: number;
   /**
    * Entries kept but attached to nothing, because nothing here can say where
-   * they belong. They are listed under Orphan entries — never dropped.
+   * they belong. They are listed under Orphan entries - never dropped.
    */
   orphaned: number;
   turnsWritten: number;
 }
 
 /**
- * An export entry's identity — the one place this shape is written down.
+ * An export entry's identity - the one place this shape is written down.
  *
  * Three places need it: the loop that stores entries, the placement decision,
  * and the image attachment that has to find the entry again afterwards. Three
@@ -1803,12 +1859,12 @@ export function takeoutEntryRef(
   // The cell's own markup, for the records with no token. Measured on a real
   // export: unique across all 1059 of them when paired with the timestamp, where
   // the timestamp alone loses six. Preferred over anything derived from the
-  // parsed content for the same reason the token is — it does not move when the
+  // parsed content for the same reason the token is - it does not move when the
   // parser is fixed.
   if (fingerprints?.long) return `cell:${timestamp ?? 'nodate'}:${fingerprints.long}`;
   if (opening.trim()) return `${contentKeyFor(opening)}@${timestamp ?? 'nodate'}`;
-  // The timestamp is part of the identity, not decoration. An empty cell — no
-  // prompt, no turns, no images — has a payload identical to every other empty
+  // The timestamp is part of the identity, not decoration. An empty cell - no
+  // prompt, no turns, no images - has a payload identical to every other empty
   // cell, so hashing the payload alone gave all 259 of them the same reference
   // and INSERT OR IGNORE kept exactly one. The date is the only thing that tells
   // them apart, and they are supposed to be preserved.
@@ -1829,8 +1885,8 @@ export interface EntryPlacement {
   /** Already stored from an earlier import of the same export. */
   knownEntry: boolean;
   /**
-   * An existing conversation the app learned about some other way — a sidebar
-   * listing or a panel capture — that this entry would enrich. Null when there
+   * An existing conversation the app learned about some other way - a sidebar
+   * listing or a panel capture - that this entry would enrich. Null when there
    * is no such conversation, when the opening is ambiguous, or when the
    * candidate's turns already contradict this entry's.
    */
@@ -1880,8 +1936,8 @@ export function placeEntry(
   // An entry already attached to a conversation stays there. This has to come
   // first, and skipping it was a bug: an entry that enriched a harvested
   // conversation on the first import found, on the second, that the candidate
-  // query now excluded that conversation — correctly, since it already holds an
-  // export entry — while its own takeout: row had never been created. So it
+  // query now excluded that conversation - correctly, since it already holds an
+  // export entry - while its own takeout: row had never been created. So it
   // created a standalone duplicate of a conversation it had already enriched,
   // and every re-import would have made another.
   //
@@ -1917,14 +1973,14 @@ export function placeEntry(
   }
 
   // An entry may attach to a conversation the app learned about some OTHER way
-  // — a sidebar listing, or a panel capture. That is the enrichment case, and
+  // - a sidebar listing, or a panel capture. That is the enrichment case, and
   // it is the whole reason for matching: the export carries text and a date,
   // the panel carries the images, and together they describe one conversation.
   //
   // It may NOT attach to a conversation that came from another export entry.
   // Two entries opening with the same prompt are indistinguishable from outside
-  // — one conversation logged twice, the same question asked twice, or a clone
-  // Google made on its own — and an earlier version of this check verified only
+  // - one conversation logged twice, the same question asked twice, or a clone
+  // Google made on its own - and an earlier version of this check verified only
   // that the second entry's prompts STARTED the same way, which is true in all
   // three cases. The first entry's turns were then deleted and replaced by the
   // second's, so a 2-turn conversation and a 4-turn one became a single 4-turn
@@ -1932,7 +1988,7 @@ export function placeEntry(
   //
   // And the match must be unambiguous on both sides. When several entries in
   // one import share an opening, at most one of them is that conversation and
-  // nothing here can tell which — so none of them claim it.
+  // nothing here can tell which - so none of them claim it.
   // When the opening prompt is shared, the ANSWER decides.
   //
   // Refusing to match on an ambiguous opening was right as far as it went, and
@@ -1940,12 +1996,12 @@ export function placeEntry(
   // beside an imported thread of the same conversation, because "gpg clearsign
   // …" was asked more than once and nothing was allowed to tell them apart.
   // Measured on a real export, 132 records share an opening prompt while only 2
-  // share the prompt AND its answer — so the answer almost always decides, and
+  // share the prompt AND its answer - so the answer almost always decides, and
   // the fingerprints for it are recorded on both sides.
   //
   // Nearest match with a margin, not a threshold. An absolute cut-off would be a
-  // number picked out of the air; this asks the only question that matters — is
-  // one candidate clearly closer than the rest — and declines when the answer is
+  // number picked out of the air; this asks the only question that matters - is
+  // one candidate clearly closer than the rest - and declines when the answer is
   // no, which lands back on the old conservative behaviour exactly when it
   // should.
   // Needs turns to compare: a Lens or blank record has no answer, so there is
@@ -1984,7 +2040,7 @@ export function placeEntry(
     const existing = db
       .prepare("SELECT text FROM messages WHERE chat_id = ? AND role = 'user' ORDER BY seq LIMIT 2")
       .all(candidateId) as unknown as { text: string }[];
-    // No turns stored yet (a bare sidebar listing) — nothing to contradict.
+    // No turns stored yet (a bare sidebar listing) - nothing to contradict.
     if (existing.length === 0) return true;
     const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
     const mine = row.turns.filter((t) => t.role === 'user').map((t) => norm(t.text));
@@ -1999,7 +2055,7 @@ export function placeEntry(
     candidates.length === 1 && agreesWith(candidates[0].id) ? candidates[0] : null;
 
   // Distinguished by timestamp as well as opening, so two conversations that
-  // begin identically get separate rows instead of overwriting each other —
+  // begin identically get separate rows instead of overwriting each other -
   // including Google's own clones.
   const ownExternalId = `takeout:${key.slice(0, 16)}:${row.timestamp ?? 'nodate'}`;
   const own = db.prepare('SELECT id FROM chats WHERE external_id = ?').get(ownExternalId) as
@@ -2027,7 +2083,7 @@ export function placeEntry(
  * conversations can open identically and Google sometimes clones one outright.
  *
  * Neither is necessary, because snapshots of one conversation are not merely
- * similar — they are PREFIX-CONSISTENT. Every turn of the earlier snapshot
+ * similar - they are PREFIX-CONSISTENT. Every turn of the earlier snapshot
  * appears, identical and in order, at the start of the later one. That is a
  * fact about the text rather than a judgement about intent, so it can be
  * decided here.
@@ -2094,7 +2150,7 @@ export function planConversations(rows: TakeoutImportRow[]): ConversationPlan[] 
  *
  * Only consulted when the opening prompt alone cannot decide. Compares the
  * entry's opening exchange against each candidate thread's, and returns one only
- * when it is CLEARLY closer than the next best — a margin, so a near-tie
+ * when it is CLEARLY closer than the next best - a margin, so a near-tie
  * declines rather than guessing. MAX_MATCH is a ceiling on obvious nonsense
  * rather than the decision itself: measured on real material, the same thread
  * read from two sources sat at 14 of 64 bits apart while unrelated threads sat
@@ -2110,7 +2166,7 @@ const REQUIRED_MARGIN = 6;
  * about this thread; with one candidate there is no comparison at all and the
  * absolute number is doing the whole job. Measured on real material, the same
  * thread read from two sources sat at 14 of 64 bits apart while unrelated
- * threads sat at 24 — so 22 leaves room for a different conversation at 20 to be
+ * threads sat at 24 - so 22 leaves room for a different conversation at 20 to be
  * accepted on no evidence. 16 keeps the cross-source case and refuses that.
  *
  * Provisional, and known to be: those figures come from one pair, not a
@@ -2159,15 +2215,15 @@ function scoreCandidates(key: string, row: TakeoutImportRow): ScoredCandidate[] 
  * that is a bug rather than a rough edge: two entries sharing an opening prompt
  * with one candidate thread were each placed on their own, so whichever the loop
  * reached FIRST claimed the thread and the exclusion then pushed the other away.
- * The closer entry did not win — the earlier one did. Which is precisely
+ * The closer entry did not win - the earlier one did. Which is precisely
  * "confusing two threads that start the same way".
  *
  * Every (entry, thread) pair within a shared opening is scored, and the pairs are
  * taken in order of distance: the most confident match is made first and removes
  * both sides from consideration, so a merely-plausible pairing can never take a
  * thread that a clearly better one wanted. A pair is only made when it also
- * satisfies the margin — over the next-best thread for that entry, and over the
- * next-best entry for that thread — so an ambiguous pairing is declined in both
+ * satisfies the margin - over the next-best thread for that entry, and over the
+ * next-best entry for that thread - so an ambiguous pairing is declined in both
  * directions.
  */
 export function resolveMatches(rows: TakeoutImportRow[]): Map<string, ScoredCandidate> {
@@ -2218,7 +2274,7 @@ export function resolveMatches(rows: TakeoutImportRow[]): Map<string, ScoredCand
       if (nextForEntry && nextForEntry.distance - pair.candidate.distance < REQUIRED_MARGIN) {
         continue;
       }
-      // Margin over the next-best entry for this thread — the direction that was
+      // Margin over the next-best entry for this thread - the direction that was
       // missing entirely, and the one order-dependence hid.
       const others = pairs.filter(
         (p) => p.candidate.id === pair.candidate.id && p.ref !== pair.ref && !takenRefs.has(p.ref),
@@ -2255,12 +2311,12 @@ export function openingCounts(rows: TakeoutImportRow[]): Map<string, number> {
 
 export interface TakeoutPreview {
   entries: number;
-  /** Conversations those entries describe — far fewer, and the figure that matters. */
+  /** Conversations those entries describe - far fewer, and the figure that matters. */
   conversations: number;
   /** Earlier snapshots folded into a later one, rather than made into conversations. */
   snapshotsFolded: number;
   /**
-   * Entries with no opening prompt. They are still stored — nothing is dropped —
+   * Entries with no opening prompt. They are still stored - nothing is dropped -
    * and become orphans for review rather than conversations.
    */
   wouldOrphan: number;
@@ -2342,7 +2398,7 @@ export function previewTakeoutImport(rows: TakeoutImportRow[]): TakeoutPreview {
  * text of every conversation including ones Google has since dropped, while
  * only the panel still has the original uploads and generated images.
  *
- * Nothing is grouped automatically — see the note in the body, and placeEntry
+ * Nothing is grouped automatically - see the note in the body, and placeEntry
  * for where each entry lands. A conversation the app already knows about from
  * the sidebar or the panel is EXTENDED rather than duplicated, keeping its
  * Google thread id, which is the only real identifier in the system and the
@@ -2368,7 +2424,7 @@ export function importTakeoutConversations(
   // NO automatic grouping. Successive snapshots of one conversation, the same
   // query asked twice, and Google's own clones are indistinguishable without
   // judgement, and every automatic rule tried here was wrong in one of those
-  // three cases — collapsing distinct conversations, or discarding one
+  // three cases - collapsing distinct conversations, or discarding one
   // outright. Each entry is therefore imported in full and kept reviewable, and
   // gluing them together is a deliberate action (see mergeChats).
   //
@@ -2402,7 +2458,7 @@ export function importTakeoutConversations(
     for (const row of rows) {
       const opening = row.turns.find((t) => t.role === 'user')?.text ?? row.query;
       // EVERY entry is stored, including ones with no opening prompt. They used
-      // to be skipped here, before being written at all — which is a loss, and
+      // to be skipped here, before being written at all - which is a loss, and
       // the one thing this design does not permit. An entry nothing can place
       // becomes an orphan: kept verbatim, attached to nothing, listed under
       // Orphan entries and reviewable there. Unplaceable is a statement about
@@ -2421,7 +2477,7 @@ export function importTakeoutConversations(
   );
       if (!opening.trim()) result.orphaned += 1;
       // A row with date text but no parsed timestamp is a parser failure, not
-      // a gap in the export, and the two need different responses — so it is
+      // a gap in the export, and the two need different responses - so it is
       // counted separately and the raw text is kept on the entry so it can be
       // read back and the pattern fixed.
       if (row.timestamp === null && row.timestampText) result.unreadableDates += 1;
@@ -2436,7 +2492,7 @@ export function importTakeoutConversations(
           images: row.imageFiles,
           timestampText: row.timestampText ?? null,
           // Kept on the entry so the openings can be compared later without
-          // re-parsing the export — and so a future matching pass can use the
+          // re-parsing the export - and so a future matching pass can use the
           // opening EXCHANGE rather than the opening prompt. Measured on a real
           // export: 132 records share an opening prompt while only 2 share an
           // opening prompt AND its answer, so the prompt alone over-reports the
@@ -2487,8 +2543,8 @@ export function importTakeoutConversations(
       if (placement.ambiguous) result.ambiguousOpenings += 1;
 
       let chatId: number;
-      // The panel's reading is better than the export's — it has the real images
-      // and the fuller text — so where a thread already has one, the import adds
+      // The panel's reading is better than the export's - it has the real images
+      // and the fuller text - so where a thread already has one, the import adds
       // its date, its alternate reading and its link, and leaves the turns alone.
       let keepExistingTurns = false;
       if (placement.enrich) {
@@ -2499,7 +2555,7 @@ export function importTakeoutConversations(
           //
           // But the Takeout reading is KEPT rather than dropped. They are two
           // independent readings of the same conversation, and where they differ
-          // that is worth knowing — a truncated capture, a turn Google has since
+          // that is worth knowing - a truncated capture, a turn Google has since
           // edited, or an image that only one of them saw. Silently preferring
           // one would hide the disagreement. raw_json exists for exactly this.
           const existingRaw = db.prepare('SELECT raw_json FROM chats WHERE id = ?').get(chatId) as
@@ -2594,8 +2650,8 @@ export function importTakeoutConversations(
       });
       result.turnsWritten += row.turns.length;
       // The same fingerprint a capture would record, from the turns just
-      // written. Without it an imported thread had none at all — only
-      // replaceTurns was setting it — so the fingerprint could never be used to
+      // written. Without it an imported thread had none at all - only
+      // replaceTurns was setting it - so the fingerprint could never be used to
       // match an imported thread against anything, which is most of what it
       // exists for.
       db.prepare('UPDATE chats SET text_fingerprint = ? WHERE id = ?').run(
@@ -2646,15 +2702,15 @@ export function importTakeoutConversations(
         // This filter is why records go missing. keepList decides which entries
         // stay attached to this conversation, and anything not found here is
         // detached by the delete below. The ref is computed from parsed content,
-        // and the parser has changed repeatedly — the timestamp pattern, the
-        // turn splitter, the fingerprints — so a record stored under one version
+        // and the parser has changed repeatedly - the timestamp pattern, the
+        // turn splitter, the fingerprints - so a record stored under one version
         // does not answer to the same ref under the next. It falls out here,
         // loses its link, and nothing re-adds it.
         //
         // Measured on the real archive: 1438 of 3085 records attached to
         // nothing, 380 of them still matching a live thread by prompt and 248 of
-        // those matching exactly one. Orphaning is a legitimate outcome — it is
-        // the category the user asked for — but orphaning because an identity
+        // those matching exactly one. Orphaning is a legitimate outcome - it is
+        // the category the user asked for - but orphaning because an identity
         // could not be recomputed is a different thing wearing the same clothes,
         // and it was invisible. Now the import reports it.
         result.unidentified += plan.snapshots.length - snapshotIds.length;
@@ -2663,7 +2719,7 @@ export function importTakeoutConversations(
         // The regroup: an import recomputes which records make up a
         // conversation and detaches the ones it no longer counts.
         //
-        // A record left attached to nothing by this is NOT a leak — it is the
+        // A record left attached to nothing by this is NOT a leak - it is the
         // orphan category, which exists because "whats unmatched and no clue
         // where should go, goes to orphaned". I briefly guarded this delete
         // against stranding a record's last link, and check-sources rejected it
@@ -2674,7 +2730,7 @@ export function importTakeoutConversations(
         // What IS worth knowing: keepList drops any snapshot whose
         // takeoutEntryRef is not found, silently, and that ref is computed from
         // parsed content which has changed repeatedly. So a re-import under a
-        // new parser can orphan records it would otherwise have kept — 1438 of
+        // new parser can orphan records it would otherwise have kept - 1438 of
         // 3085 are attached to nothing, and 380 of those still match a live
         // thread by prompt, which is what Match entries is for.
         const { changes } = db
@@ -2729,7 +2785,7 @@ export function mergeChats(keepId: number, mergeIds: number[]): { merged: number
     // Leaving them behind broke both ends. The keeper listed only its own
     // entry, so a glue of three showed one. And a merged-away conversation is
     // hidden from every list, so an entry attached only to one was held by
-    // something unreachable and never appeared among the orphans either —
+    // something unreachable and never appeared among the orphans either -
     // present in the database and absent from the app.
     //
     // Which entries moved is recorded on each loser so unmerging is an exact
@@ -2746,7 +2802,7 @@ export function mergeChats(keepId: number, mergeIds: number[]): { merged: number
       ).map((r) => r.id);
       moveLinks.run(keepId, id);
       // UPDATE OR IGNORE leaves behind any row whose (keeper, entry) pair
-      // already existed — the entry is on the keeper either way, and the
+      // already existed - the entry is on the keeper either way, and the
       // duplicate on the loser would otherwise survive the glue.
       dropLeftovers.run(id);
       const raw = db.prepare('SELECT raw_json FROM chats WHERE id = ?').get(id) as
@@ -2793,7 +2849,7 @@ export function unmergeChat(chatId: number): void {
     // Taken off the keeper as well: after unmerging, the entry describes this
     // conversation and not the one it was glued into. An entry deliberately
     // attached to both by hand is a separate decision and is made again by
-    // hand — guessing which of the two a link was would be worse than either.
+    // hand - guessing which of the two a link was would be worse than either.
     const give = db.prepare(
       `INSERT INTO chat_sources (chat_id, source_entry_id, linked_by)
        VALUES (?, ?, 'manual')
@@ -2838,7 +2894,7 @@ export interface SourceEntryView {
   /**
    * Where this entry's images ended up, as relative "assets/..." paths. An
    * orphan has no thread to render through, so this is the only way its picture
-   * can be seen — and for a Lens record the picture is the entire content.
+   * can be seen - and for a Lens record the picture is the entire content.
    */
   imagePaths: string[];
 }
@@ -2847,9 +2903,9 @@ export interface SourceEntryView {
  * The data entries behind a conversation, and the unlinked ones that share its
  * opening prompt.
  *
- * A conversation is a view over these: each contributes different fields — one
+ * A conversation is a view over these: each contributes different fields - one
  * may carry the only timestamp, another the only image, a third the fullest
- * text — so which entries are attached is the substance of the record, not
+ * text - so which entries are attached is the substance of the record, not
  * metadata about it. Unlinked candidates are listed alongside so attaching one
  * is a decision made with everything in sight.
  */
@@ -2927,7 +2983,7 @@ export function sourceEntriesForChat(chatId: number): SourceEntryView[] {
 }
 
 /**
- * Attaches a data entry to a conversation by hand — the entry-level glue.
+ * Attaches a data entry to a conversation by hand - the entry-level glue.
  *
  * Does not detach anything it displaces. An entry may end up attached to
  * several conversations, and that is allowed: see SourceEntryView.chatCount.
@@ -2970,8 +3026,8 @@ function writeTurnsFromEntries(chatId: number, entryIds: number[]): number {
  * Ungluing: detaches one data entry and gives it a conversation of its own.
  *
  * The case this exists for is two entries that were glued together only
- * because they open with the same prompt — the same question asked twice, or a
- * clone Google made — which is a mistake nothing but a person can recognise.
+ * because they open with the same prompt - the same question asked twice, or a
+ * clone Google made - which is a mistake nothing but a person can recognise.
  * So it is a manual action, and it produces a real conversation: its own
  * internal id, its own external id, and its own link to the entry. Merely
  * dropping the link would leave the entry attached to nothing, which loses the
@@ -2981,8 +3037,8 @@ function writeTurnsFromEntries(chatId: number, entryIds: number[]): number {
  * row, so ungluing the same entry twice reuses the conversation it already
  * made rather than piling up near-duplicates.
  *
- * The conversation left behind is rebuilt from whatever entries remain — the
- * "conversation is a view over its entries" rule actually applied — unless it
+ * The conversation left behind is rebuilt from whatever entries remain - the
+ * "conversation is a view over its entries" rule actually applied - unless it
  * has been read from the panel, which is a better reading than any export and
  * must not be overwritten by one.
  */
@@ -2998,8 +3054,8 @@ export function unglueSourceEntry(chatId: number, entryId: number): { chatId: nu
       | undefined;
     const newChatId = adoptEntry(entryId, folder?.folder_id ?? null, chatId);
 
-    // The conversation left behind is rebuilt from whatever entries remain —
-    // the "conversation is a view over its entries" rule actually applied —
+    // The conversation left behind is rebuilt from whatever entries remain -
+    // the "conversation is a view over its entries" rule actually applied -
     // unless it has been read from the panel, which is a fuller reading than
     // any export and must not be overwritten by one.
     const remaining = (
@@ -3142,8 +3198,8 @@ export function attachExportImage(
 /**
  * Records where an entry's image was stored, on the entry itself.
  *
- * An entry that belongs to no thread — a Lens search is a date and an image and
- * nothing else — has no chat row to hang an asset off, and assets.chat_id cannot
+ * An entry that belongs to no thread - a Lens search is a date and an image and
+ * nothing else - has no chat row to hang an asset off, and assets.chat_id cannot
  * be null. Without this the file was copied to disk and the only thing naming it
  * was the export's own filename, so the orphan list could say an image existed
  * and never show it.
@@ -3151,8 +3207,8 @@ export function attachExportImage(
 /**
  * A date read off the panel, for a thread that has none.
  *
- * The panel's own timestamp element is adaptive display text — "17:05" for a turn
- * from today, "August 22, 2026" for an older one — and it is not rendered for
+ * The panel's own timestamp element is adaptive display text - "17:05" for a turn
+ * from today, "August 22, 2026" for an older one - and it is not rendered for
  * every turn, which is why it was recorded as unusable and thrown away. That was
  * too strong: when it does say a date, it is a real one, and a real date to the
  * day beats a placeholder saying only that the app saved the thread today.
@@ -3172,12 +3228,12 @@ export interface SuspectCopy {
  *
  * Written to detect the damage from a specific bug: clicking a sidebar row that
  * does not exist did nothing and reported success, so a thread Google had
- * rotated out was stored with whatever the panel was still showing — the
+ * rotated out was stored with whatever the panel was still showing - the
  * previously captured thread. The result is two thread rows with byte-identical
  * turns and different ids, and nothing on screen to suggest it.
  *
  * text_fingerprint makes it findable after the fact. Two threads genuinely
- * having the same opening exchange is possible — the same question asked twice —
+ * having the same opening exchange is possible - the same question asked twice -
  * so this reports candidates rather than a verdict; a run of them appearing
  * together, all captured in the same pass, is the signature.
  */
@@ -3242,7 +3298,7 @@ export interface EntryToOpen {
   fingerprint: string | null;
   /**
    * The opening PROMPT alone. What a page is checked against, because the export
-   * truncates answers — a real archived thread returned 6,689 characters where
+   * truncates answers - a real archived thread returned 6,689 characters where
    * the export held 1,775, so comparing answers rejected a genuine recovery.
    */
   promptFingerprint: string | null;
@@ -3263,7 +3319,7 @@ export interface ThreadToFetch {
  *
  * This is most of the archive. The sidebar lists a few hundred threads while the
  * export holds 2026 records with a link, so for everything Google has rotated
- * out the link is the only route to the real thread — the full text and the
+ * out the link is the only route to the real thread - the full text and the
  * generated images, rather than the export's rougher account.
  *
  * Threads already read from the panel are excluded: they have the better reading
@@ -3282,7 +3338,7 @@ export interface RematchResult {
  *
  * Found in a real archive: threads created by an import, each with exactly one
  * entry carrying the right query and the right URL, and no link between them. The
- * cause was a bug since fixed — the linking code rebuilt the entry's reference
+ * cause was a bug since fixed - the linking code rebuilt the entry's reference
  * string locally instead of calling takeoutEntryRef, so it looked up the old
  * format and missed every entry keyed by Google's mstk token, which is the common
  * case. The import wrote the turns and then failed to record where they came
@@ -3290,7 +3346,7 @@ export interface RematchResult {
  *
  * Repairing beats re-importing. A re-import would work, but references changed
  * shape between those builds, so entries stored under the old form would be
- * stored again under the new one rather than recognised — turning a repair into a
+ * stored again under the new one rather than recognised - turning a repair into a
  * duplication.
  *
  * Only unambiguous pairs are linked: one export-owned thread, one unlinked entry
@@ -3336,7 +3392,7 @@ function repairEntryLinks(): number {
  * The second half of "fetch the threads, then match". Matching during an import
  * decides too early: only the threads that existed at that moment could be
  * considered, so an entry imported before its thread was captured got a thread
- * of its own — and the two then sit side by side in the list holding the same
+ * of its own - and the two then sit side by side in the list holding the same
  * conversation.
  *
  * The first attempt at this looked for unattached entries and found none, because
@@ -3345,7 +3401,7 @@ function repairEntryLinks(): number {
  * threads, not an attachment of an entry.
  *
  * Uses mergeChats, so the export thread is marked as merged rather than deleted
- * and its entries move to the keeper — reversible by hand if a match was wrong,
+ * and its entries move to the keeper - reversible by hand if a match was wrong,
  * which matters because this runs over the whole archive at once.
  */
 export function rematchEntriesToThreads(): RematchResult {
@@ -3416,13 +3472,13 @@ export interface InlineImageRow {
  * Turns whose stored HTML still carries base64 rather than pointing at the store.
  *
  * Measured on a real archive: 452 of them, holding 63.9 MB of a 198 MB database.
- * The images were never written to the asset store, so this is the only copy —
+ * The images were never written to the asset store, so this is the only copy -
  * which is why the repair moves them rather than simply deleting the markup.
  */
 export function messagesWithInlineImages(limit: number, afterId = 0): InlineImageRow[] {
   // Paged by id, and that is the whole point rather than a detail. Re-querying
   // "html LIKE '%data:image%'" each round meant any row the rewrite could not
-  // fully clean was selected again on the next pass, forever — the progress
+  // fully clean was selected again on the next pass, forever - the progress
   // counter read "3200 of 480" on a real archive, which is what an endless loop
   // looks like from the outside. Walking ids visits every row exactly once
   // whether or not cleaning it succeeded.
@@ -3454,7 +3510,7 @@ export interface InlineImageCount {
 }
 
 /**
- * How many turns still hold base64 images — from the index, not from the text.
+ * How many turns still hold base64 images - from the index, not from the text.
  *
  * The scan this replaces read every byte of messages.html on the main thread.
  * Both counts here are index lookups and return in microseconds.
@@ -3472,7 +3528,7 @@ export function countMessagesWithInlineImages(): InlineImageCount {
  * Fills in has_inline for rows written before the column existed.
  *
  * The whole backfill is one scan of every stored turn, which is the very thing
- * that froze the window — so it is handed out in slices and the caller yields
+ * that froze the window - so it is handed out in slices and the caller yields
  * between them. Returns what is left, so the caller knows when to stop.
  */
 export function examineInlineImages(limit: number): { examined: number; remaining: number } {
@@ -3520,13 +3576,13 @@ export function addAssetForMessage(
  * Records the verdict from opening a thread's export link, and why.
  *
  * The reason is stored, not just the state. A run that stopped left no record of
- * which threads it had tried or how they went — "I don't know if it has failed
+ * which threads it had tried or how they went - "I don't know if it has failed
  * some entry or not" is not a question the archive should be unable to answer
  * about itself.
  *
  * 'error' is deliberately NOT excluded from the queue: it means something went
- * wrong this time, and a later run should try again. Only 'rejected' — the page
- * was not this thread — is permanent.
+ * wrong this time, and a later run should try again. Only 'rejected' - the page
+ * was not this thread - is permanent.
  */
 export function setLinkState(
   chatId: number,
@@ -3542,7 +3598,7 @@ export function setLinkState(
 
 export interface JobRecord {
   job: string;
-  /** 'finished' | 'stopped' | 'failed' — how it ended, not how it went. */
+  /** 'finished' | 'stopped' | 'failed' - how it ended, not how it went. */
   outcome: string;
   startedAt: string;
   endedAt: string;
@@ -3623,7 +3679,7 @@ export function threadsWithLinksToFetch(limit: number): ThreadToFetch[] {
           AND ',' || COALESCE(c.sources, c.source) || ',' NOT LIKE '%,capture,%'
           -- A link whose page did not match the export is not tried again. The
           -- verdict is about the link, so a second attempt spends a page load to
-          -- reach the same conclusion — and with rejections dominating, every run
+          -- reach the same conclusion - and with rejections dominating, every run
           -- would otherwise re-walk the entire queue.
           AND COALESCE(c.link_state, '') <> 'rejected'
           -- 'error' stays in the queue on purpose: it says this attempt went
@@ -3643,7 +3699,7 @@ export function threadsWithLinksToFetch(limit: number): ThreadToFetch[] {
  * The queue above joins chats to entries, so it can only ever see entries that
  * are ATTACHED to a thread. Measured on the real archive: 2026 entries hold a
  * Takeout href, 1641 threads have been enriched from one, one thread's link is
- * still unfetched — and 379 entries with a link belong to no thread at all, so
+ * still unfetched - and 379 entries with a link belong to no thread at all, so
  * nothing bulk has ever been able to reach them. They were fetchable only one at
  * a time, from the orphan pane.
  *
@@ -3666,7 +3722,7 @@ export function threadsWithLinksToFetch(limit: number): ThreadToFetch[] {
  * Links that the import left on the entry and never turned into a record.
  *
  * MEASURED on the real archive: 2680 entries carry a Takeout link inside
- * chats.raw_json — the payload is `{"takeout":{"href":"..."}}` — and 815 of them
+ * chats.raw_json - the payload is `{"takeout":{"href":"..."}}` - and 815 of them
  * have no record holding that href. The link queue is entirely record-based, so
  * those 815 are invisible to it: the reader shows the entry's link, "Read from
  * links" says there is nothing to do, and both are telling the truth about
@@ -3677,7 +3733,7 @@ export function threadsWithLinksToFetch(limit: number): ThreadToFetch[] {
  * links were simply never written down anywhere a query could find them.
  *
  * Recovered rather than re-derived: the href is already on the entry, so
- * attaching it to that entry needs no judgement — the pairing is not a guess, it
+ * attaching it to that entry needs no judgement - the pairing is not a guess, it
  * is what the import stored. That is the standard for doing this automatically.
  */
 export interface TakeoutLinkRecovery {
@@ -3704,8 +3760,8 @@ export function planTakeoutLinkRecovery(): TakeoutLinkRecovery {
 /**
  * Writes those links down as records, so the existing link flow can see them.
  *
- * Deliberately NOT a new fetch path. Everything downstream — the queue, the
- * per-record verdict, the rejection handling, the orphan model — already works on
+ * Deliberately NOT a new fetch path. Everything downstream - the queue, the
+ * per-record verdict, the rejection handling, the orphan model - already works on
  * records, and a second parallel path for links-that-live-elsewhere would be the
  * same divergence that has cost this codebase four bugs today.
  *
@@ -3714,7 +3770,7 @@ export function planTakeoutLinkRecovery(): TakeoutLinkRecovery {
  * 'recovered' so these are identifiable afterwards. link_state stays NULL, which
  * is what puts them in the queue.
  *
- * chats.url is filled in at the same time when empty — same href, and it is what
+ * chats.url is filled in at the same time when empty - same href, and it is what
  * the entry itself should have been carrying all along.
  */
 export function recoverTakeoutLinks(): { records: number; urls: number; skipped: number } {
@@ -3741,13 +3797,13 @@ export function recoverTakeoutLinks(): { records: number; urls: number; skipped:
 
   // payload_json is NOT NULL and every consumer parses it for turns, images,
   // timestampText and storedImages. A recovered record holds a LINK and nothing
-  // else — its conversation is still on Google — so the payload says exactly
+  // else - its conversation is still on Google - so the payload says exactly
   // that: empty collections rather than a null nobody can parse.
   //
   // external_ref is 'recovered:<chat id>', NOT the entry's own external_id, and
   // the reason is the UNIQUE(kind, external_ref) on this table. Using the entry's
   // id would collide the moment a re-import mints the real record for the same
-  // ref — and collide silently, because the importer inserts with OR IGNORE, so
+  // ref - and collide silently, because the importer inserts with OR IGNORE, so
   // its genuine record would be dropped in favour of this stub. A ref the
   // importer can never produce cannot be in its way.
   const insertRecord = db.prepare(
@@ -3829,12 +3885,12 @@ export function recoverTakeoutLinks(): { records: number; urls: number; skipped:
  *    earned while attached to the first, and the content stayed on the first
  *  - the migration that introduced link_state copied the CHAT's verdict onto
  *    every record attached to it, and a chat can hold several records each with
- *    its own link — the exact conflation the per-record queue was built to end
+ *    its own link - the exact conflation the per-record queue was built to end
  *
  * Either way the record is excluded from the queue for work that never happened
  * to this entry. Measured: 163 entries whose record says fetched while their
  * sources show neither a link nor a threads reading, 81 of them holding four
- * turns or fewer. Entry #51 is one of them — a link on screen, "nothing to do"
+ * turns or fewer. Entry #51 is one of them - a link on screen, "nothing to do"
  * in the menu, and both statements true about different things.
  *
  * Deliberately excludes entries that already carry a THREADS reading. Those hold
@@ -3879,7 +3935,7 @@ export function countEntriesWithUnusedLinks(): number {
  * Empty threads that share an opening prompt with a thread that has content.
  *
  * The one duplicate case that needs no judgement. Everywhere else in this app
- * grouping is manual on purpose — two records with the same opening prompt may
+ * grouping is manual on purpose - two records with the same opening prompt may
  * be one conversation snapshotted twice, the same question asked twice, or a
  * clone Google made on its own, and the fingerprint compares ANSWERS precisely
  * because prompts cannot tell those apart.
@@ -3887,11 +3943,11 @@ export function countEntriesWithUnusedLinks(): number {
  * An empty thread has no answer to compare, which is why the matcher declines
  * it: measured on the real archive, 69 threads hold no turns and 37 of them
  * share a content_key with a thread that does. Their dates cannot rescue it
- * either — an empty thread carries a placeholder stamped when the app first saw
+ * either - an empty thread carries a placeholder stamped when the app first saw
  * it, so 0 of the 37 agree on a date even where the records plainly do.
  *
  * But an empty thread holds NOTHING. Folding it into its content-bearing twin
- * cannot lose text, images, entries or a link, because it has none of them —
+ * cannot lose text, images, entries or a link, because it has none of them -
  * which makes this the one merge that is safe without a person looking at it.
  * Still not automatic: it is offered with a count, and mergeChats sets
  * merged_into rather than deleting, so it is undoable like any other merge.
@@ -3948,8 +4004,8 @@ export function entriesWithLinksToFetch(limit: number): ThreadToFetch[] {
          FROM source_entries e
         WHERE e.href IS NOT NULL
           -- NULL means never tried, or tried and failed transiently. 'rejected'
-          -- is a property of the link rather than of the moment — the page did
-          -- not match the export — so retrying spends a page load to reach the
+          -- is a property of the link rather than of the moment - the page did
+          -- not match the export - so retrying spends a page load to reach the
           -- same answer.
           AND COALESCE(e.link_state, '') NOT IN ('fetched', 'rejected')
         -- Newest first: an older record is likelier to have been dropped by
@@ -4052,7 +4108,7 @@ export function getEntryToOpen(entryId: number): EntryToOpen | null {
     };
     fingerprint = payload.textFingerprint ?? null;
     // Computed from the stored turns rather than read from a field, so it works
-    // for entries imported before the field existed — which is all of them in an
+    // for entries imported before the field existed - which is all of them in an
     // archive imported before today.
     prompt = payload.turns ? promptFingerprint(payload.turns) : null;
   } catch {
@@ -4074,7 +4130,7 @@ export function getEntryToOpen(entryId: number): EntryToOpen | null {
  * The one live thread this record plainly belongs to, or null.
  *
  * Exists because pulling a record's link used to ADOPT it into a brand-new
- * thread whenever it was attached to none — and 1438 of 3085 records are
+ * thread whenever it was attached to none - and 1438 of 3085 records are
  * attached to none, most of them matching a thread that already exists. A link
  * run over 383 records created 346 new threads, and all 346 were duplicates of
  * a thread already in the archive. Nothing was lost; everything was doubled.
@@ -4102,8 +4158,8 @@ export interface DuplicateFoldStep {
  * grouping has been manual from the start.
  *
  * The start instant settles it. Two separate asks do not land on the same second.
- * Measured: of the 738, 670 have every member starting at the same instant — 594
- * of those with identical turn counts and 76 where one reading is fuller — and 68
+ * Measured: of the 738, 670 have every member starting at the same instant - 594
+ * of those with identical turn counts and 76 where one reading is fuller - and 68
  * have different instants. Those 68 are the genuinely ambiguous case and are left
  * alone.
  *
@@ -4206,13 +4262,13 @@ export interface AdoptedFoldStep {
  * read before it is run.
  *
  * A link run over 383 records adopted 346 of them into new threads because they
- * were attached to none — and every one of those 346 shares an opening prompt
+ * were attached to none - and every one of those 346 shares an opening prompt
  * with a thread that already existed. Nothing was lost, everything was doubled.
  *
  * The fold keeps the ORIGINAL thread, because that is where a folder, a
  * hand-typed title and a Google thread id live, and moves the freshly pulled
  * reading onto it when the adopted copy holds more turns. Then it merges, which
- * carries the record's link onto the keeper — so the same act that removes the
+ * carries the record's link onto the keeper - so the same act that removes the
  * duplicate also attaches the record that was stranded.
  *
  * Nothing is deleted: mergeChats sets merged_into and unmergeChat reverses it.
@@ -4268,7 +4324,7 @@ export function foldAdoptedDuplicates(): {
     if (!step.keepId) continue;
     if (step.movesTurns) {
       // The adopted copy is the fuller reading, so it moves onto the keeper
-      // BEFORE the merge — mergeChats keeps the keeper's own turns and leaves
+      // BEFORE the merge - mergeChats keeps the keeper's own turns and leaves
       // the loser's behind, so merging first would hide the reading this run
       // spent hours pulling.
       const turns = db
@@ -4336,7 +4392,7 @@ export function adoptSourceEntry(entryId: number, folderId: number | null): { ch
  * These are the ones with nowhere to be seen from: an import that could not
  * decide where an entry belonged, or an entry left behind when a wrong glue was
  * taken apart. Without a list of them they would be present in the database and
- * absent from the app, which is the worst of both — stored, and lost.
+ * absent from the app, which is the worst of both - stored, and lost.
  */
 export function orphanSourceEntries(): SourceEntryView[] {
   const rows = db
@@ -4379,7 +4435,7 @@ export function orphanSourceEntries(): SourceEntryView[] {
         0,
       );
     } catch {
-      // Listed regardless — see sourceEntriesForChat.
+      // Listed regardless - see sourceEntriesForChat.
     }
     return {
       id: row.id,
@@ -4399,7 +4455,7 @@ export function orphanSourceEntries(): SourceEntryView[] {
 }
 
 /**
- * One entry's full stored reading — what it actually says, not a summary of it.
+ * One entry's full stored reading - what it actually says, not a summary of it.
  * Reviewing an entry before deciding where it belongs needs the whole thing.
  */
 export function sourceEntryTurns(entryId: number): Message[] {
@@ -4423,7 +4479,7 @@ export function sourceEntryTurns(entryId: number): Message[] {
   }
 }
 
-/** Conversations sharing this one's opening prompt — glue candidates, not facts. */
+/** Conversations sharing this one's opening prompt - glue candidates, not facts. */
 export function similarChats(chatId: number): ChatSummary[] {
   const row = db.prepare('SELECT content_key FROM chats WHERE id = ?').get(chatId) as unknown as
     | { content_key: string | null }
@@ -4456,7 +4512,7 @@ export function matchActivity(): ActivityMatchResult {
     db.exec('UPDATE activity SET matched_chat_id = NULL, matched_message_id = NULL, match_kind = NULL');
 
     // 1. Query equals a conversation's opening query, which is its title. Only
-    //    when exactly one conversation matches — the duplicate-prompt groups
+    //    when exactly one conversation matches - the duplicate-prompt groups
     //    match several by construction and must stay unresolved rather than be
     //    attributed by coin flip.
     db.exec(`
@@ -4495,7 +4551,7 @@ export function matchActivity(): ActivityMatchResult {
     `);
 
     // 3. A matched conversation with no date of its own inherits the earliest
-    //    activity time that points at it — its opening turn.
+    //    activity time that points at it - its opening turn.
     db.exec(`
       UPDATE chats
          SET started_at = (
@@ -4565,7 +4621,7 @@ export function activityStats(): ActivityStats {
  * Exists because the first import was wrong in a way that cannot be corrected
  * in place: Takeout logs one entry per QUERY, not per conversation, so it
  * created a chat per turn. Rolling back has to be possible without discarding
- * the sidebar harvest alongside it — hence the synthetic "takeout:" external_id
+ * the sidebar harvest alongside it - hence the synthetic "takeout:" external_id
  * prefix, which makes imported rows identifiable.
  *
  * Rows the import merely annotated (an existing harvested conversation given a
@@ -4608,7 +4664,7 @@ export function undoTakeoutImport(): { deleted: number; reverted: number } {
 export function seedDevData(): void {
   const now = new Date().toISOString();
 
-  // A 1x1 red PNG as a data: URI — enough to prove the reader renders images
+  // A 1x1 red PNG as a data: URI - enough to prove the reader renders images
   // from stored HTML without the asset pipeline being built yet.
   const pixel =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -4631,7 +4687,7 @@ export function seedDevData(): void {
   const samples: { ext: string; title: string | null; folder: string | null; turns: string[] }[] = [
     {
       ext: 'seed-tls-renewal',
-      title: null, // deliberately unnamed — the actual problem this app solves
+      title: null, // deliberately unnamed - the actual problem this app solves
       folder: 'nginx',
       turns: [
         'how do I renew a lets encrypt cert behind nginx without downtime',
@@ -4648,14 +4704,14 @@ export function seedDevData(): void {
       folder: 'Postgres',
       turns: [
         'when should I tune autovacuum_vacuum_scale_factor',
-        '<p>Lower it for large, heavily-updated tables — the default 0.2 means a 50M-row table waits for 10M dead tuples before vacuuming.</p>',
+        '<p>Lower it for large, heavily-updated tables - the default 0.2 means a 50M-row table waits for 10M dead tuples before vacuuming.</p>',
       ],
     },
     {
       ext: 'seed-unfiled',
       title: null,
       folder: null, // exercises the Unfiled view
-      turns: ['what temperature for a medium rare ribeye', '<p>Pull it at 52–54°C internal.</p>'],
+      turns: ['what temperature for a medium rare ribeye', '<p>Pull it at 52-54°C internal.</p>'],
     },
   ];
 
@@ -4707,7 +4763,7 @@ export function seedDevData(): void {
   );
 
   // The cycle guard is the one bit of tree logic that fails silently and
-  // destructively — a cycle makes the subtree unreachable from any root while
+  // destructively - a cycle makes the subtree unreachable from any root while
   // it still sits in the table, so it looks like data loss and hangs any
   // recursive walk. Cheap to check here, so check it: Infra > nginx must not
   // be re-parentable under nginx.

@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, Menu } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, Menu } from 'electron';
+import type { Server } from 'node:http';
 import path from 'node:path';
 import contextMenu from 'electron-context-menu';
 import * as db from './main/db';
@@ -10,6 +11,7 @@ import {
   setMenuRebuilder,
 } from './main/ipc';
 import { startCdpProxy } from './main/cdpProxy';
+import { MCP_PORT, readMcpConfig, startMcpServer, writeMcpConfig } from './main/mcpServer';
 import {
   createAiModeView,
   getAiModeNavState,
@@ -20,7 +22,7 @@ import type { AiModeStatus } from './shared/types';
 import { inlineImageLabel, inlineImagesWorthMoving } from './shared/inlineLabel';
 
 // Electron shows no right-click menu anywhere by default (unlike a normal
-// browser) — this adds the standard cut/copy/paste/inspect-element menu,
+// browser) - this adds the standard cut/copy/paste/inspect-element menu,
 // including inside the embedded AI Mode view.
 /**
  * Nothing in the main process fails silently.
@@ -46,7 +48,7 @@ function reportFatal(kind: string, error: unknown): void {
   try {
     if (app.isReady()) {
       dialog.showErrorBox(
-        `AI Chat Notebook — ${kind}`,
+        `AI Chat Notebook - ${kind}`,
         `${detail.slice(0, 1800)}\n\nThe archive is not damaged by this: every write ` +
           'goes through a transaction. Whatever was running has stopped, and can be run again.',
       );
@@ -75,7 +77,7 @@ if (process.env.NOTEBOOK_DISABLE_GPU) {
 
 // Opt-in only, and it matters more here than it did in PromptLoom: this opens
 // an UNAUTHENTICATED CDP endpoint. Anyone who can reach it gets full control
-// of this app's embedded view — which holds a live, logged-in Google session.
+// of this app's embedded view - which holds a live, logged-in Google session.
 // There is no password, no token and no confirmation prompt on that endpoint.
 //
 // A CLI flag as well as an env var, because the normal way to run this is a
@@ -118,7 +120,7 @@ function requestedDevtoolsPort(): string | undefined {
  * Credentials for the proxy in front of the debugging port, as user:password.
  *
  * Weak on purpose. Chromium has no authentication on that endpoint and no flag
- * adds one, so anything here is better than the nothing that was there — and a
+ * adds one, so anything here is better than the nothing that was there - and a
  * password nobody has to look up is a password that stays switched on. Override
  * with --devtools-auth=user:pass when it matters.
  */
@@ -187,9 +189,9 @@ if (devtoolsPort) {
           `on ${bindAddress}, behind Basic auth as ${auth.user}. ` +
           (bindAddress === '127.0.0.1'
             ? ''
-            : 'REACHABLE FROM THE NETWORK — the password is the only thing in the way, ' +
+            : 'REACHABLE FROM THE NETWORK - the password is the only thing in the way, ' +
               'and Basic auth over plain HTTP gives it to anyone watching. ') +
-          `Forward THIS port — Chromium itself ` +
+          `Forward THIS port - Chromium itself ` +
           `listens on ${internalPort} with no password at all, and any process on ` +
           'this machine can reach it. The panel behind it holds a live Google session.',
       );
@@ -205,6 +207,25 @@ if (devtoolsPort) {
     }
   });
 }
+
+let mcpServer: Server | null = null;
+
+async function setMcpRunning(on: boolean): Promise<void> {
+  if (!on) {
+    mcpServer?.closeAllConnections();
+    mcpServer?.close();
+    mcpServer = null;
+    return;
+  }
+  if (mcpServer) return;
+  mcpServer = await startMcpServer(readMcpConfig(app.getPath('userData')).token);
+}
+
+const mcpFailed = (error: unknown) =>
+  dialog.showErrorBox(
+    'MCP server did not start',
+    error instanceof Error ? error.message : String(error),
+  );
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -226,7 +247,7 @@ const createWindow = () => {
   if (__DEBUG_BUILD__) {
     mainWindow.on('page-title-updated', (event, title) => {
       event.preventDefault();
-      mainWindow.setTitle(`${title} — DEBUG BUILD (remote debugging on)`);
+      mainWindow.setTitle(`${title} - DEBUG BUILD (remote debugging on)`);
     });
   }
 
@@ -242,7 +263,7 @@ const createWindow = () => {
 
   // Right-click "Inspect Element" doesn't work inside a WebContentsView, and
   // Electron's default "Toggle Developer Tools" role only targets the focused
-  // window's own webContents (this app's UI), not a child view — so replace
+  // window's own webContents (this app's UI), not a child view - so replace
   // the default menu with one that also exposes DevTools for the AI Mode
   // panel directly. The recon spike depends on this.
   //
@@ -254,7 +275,7 @@ const createWindow = () => {
   //
   // Each item sends a command NAME to the renderer rather than doing the work
   // here. The handlers already exist there, they report into the toolbar's own
-  // status line, and several of them open a panel — none of which the main
+  // status line, and several of them open a panel - none of which the main
   // process can reach. Doing the work here would mean a second implementation
   // of each, reporting into a dialog.
   const command = (name: string) => () => mainWindow.webContents.send('menu:command', name);
@@ -263,7 +284,7 @@ const createWindow = () => {
   // They are the reason those items are findable at all: "Move inline images"
   // says nothing about whether there is anything to move, and 2245 does.
   const buildMenu = () => {
-    // Cheap now — both are index lookups. This was a scan of every byte of
+    // Cheap now - both are index lookups. This was a scan of every byte of
     // stored markup until the has_inline flag replaced it, and putting THAT on
     // a menu rebuild would have re-created the ten-second freeze somewhere new.
     const inline = db.countMessagesWithInlineImages();
@@ -274,7 +295,7 @@ const createWindow = () => {
     // same thing it says when there are three hundred waiting.
     const queued = db.countChatsWithoutTurns();
     // Threads with an unopened link plus orphan entries with one. The second
-    // group was invisible to every bulk path until now — 379 of them.
+    // group was invisible to every bulk path until now - 379 of them.
     const links = db.countEntriesWithLinksToFetch();
     // Empty threads with a content-bearing twin. 37 on the real archive, and the
     // one duplicate case the fingerprint cannot judge because there is no answer
@@ -306,7 +327,7 @@ const createWindow = () => {
     // Two different quantities, and adding them was exactly the mistake this
     // codebase keeps making: `inline` is turns known to hold base64, `unexamined`
     // is turns nobody has looked at yet. Summed, the label read "(23263)" on a
-    // real archive that holds 2245 — it was reporting the size of the CHECK as
+    // real archive that holds 2245 - it was reporting the size of the CHECK as
     // if it were the size of the work, in the wrong unit.
     //
     // So the number is shown only when it is known. While rows remain
@@ -322,7 +343,7 @@ const createWindow = () => {
           submenu: [
             {
               // In the menu rather than the toolbar because it is rare and
-              // deliberate, and because a backup is not part of the day's work —
+              // deliberate, and because a backup is not part of the day's work -
               // it is what makes the day's work survivable.
               label: 'Back up to a folder…',
               click: () => {
@@ -371,7 +392,7 @@ const createWindow = () => {
                 queued > 0
                   ? `${queued} threads have no turns stored`
                   : stuck > 0
-                    ? `Nothing waiting — but ${stuck} threads have been given up on, below`
+                    ? `Nothing waiting - but ${stuck} threads have been given up on, below`
                     : 'Every listed thread has been read',
               click: command('capture'),
             },
@@ -394,8 +415,8 @@ const createWindow = () => {
             },
             {
               // First, because it is the cheapest and the most often right. An old
-              // thread that climbed the list has gained a turn — the list says so
-              // — and nothing else in the archive can tell.
+              // thread that climbed the list has gained a turn - the list says so
+              // - and nothing else in the archive can tell.
               label:
                 climbed > 0
                   ? `Read the ${climbed} that changed`
@@ -410,7 +431,7 @@ const createWindow = () => {
             {
               // Above the read-everything item because it is almost always the
               // one wanted: same work, on the entries where it adds something.
-              // Measured, 80 of 375 — so this is 45 minutes against eight hours,
+              // Measured, 80 of 375 - so this is 45 minutes against eight hours,
               // and the other 295 already hold a threads reading.
               label:
                 neverRead > 0
@@ -439,7 +460,7 @@ const createWindow = () => {
             {
               // Named for what it PRODUCES, not for what it does to a browser.
               // "Open the export's links" described the mechanism and read as
-              // though it would merely navigate somewhere — the point is that
+              // though it would merely navigate somewhere - the point is that
               // conversations come back into the archive, and it is the same act
               // as the item above it, from a different source. Parallel wording
               // says that; "open" hid it.
@@ -449,7 +470,7 @@ const createWindow = () => {
                   : 'Read from links',
               enabled: links > 0,
               toolTip:
-                'Loads each record by its Takeout link and stores the conversation — ' +
+                'Loads each record by its Takeout link and stores the conversation - ' +
                 'the only route to threads Google no longer lists. Includes records ' +
                 'that belong to no thread yet. Every page is checked against the ' +
                 "export's own reading before anything is stored.",
@@ -460,7 +481,7 @@ const createWindow = () => {
               // that item's count true. Measured: 815 entries hold a Takeout link
               // in their stored payload and no record carrying it, so the reader
               // shows a link on the entry while the link queue reports nothing to
-              // do — both correct about different places.
+              // do - both correct about different places.
               label:
                 strandedLinks > 0
                   ? `Recover ${strandedLinks} links from imported entries`
@@ -469,7 +490,7 @@ const createWindow = () => {
               toolTip:
                 'Writes down links that the import left inside an entry and never ' +
                 'turned into a record, so Read from links can see them. Opens ' +
-                'nothing and stores nothing from Google — it only makes links ' +
+                'nothing and stores nothing from Google - it only makes links ' +
                 'already in the archive reachable.',
               click: command('recoverLinks'),
             },
@@ -485,7 +506,7 @@ const createWindow = () => {
                   : 'Pull links for entries that hold nothing from them',
               enabled: unusedLinks > 0,
               toolTip:
-                'For records whose link was opened into a different entry — glued ' +
+                'For records whose link was opened into a different entry - glued ' +
                 'across, or marked by the migration that copied one verdict onto ' +
                 'every record of a thread. Skips entries that already have a ' +
                 'threads reading, which is the better account and would be replaced.',
@@ -500,11 +521,11 @@ const createWindow = () => {
               label: inlineLabel,
               toolTip:
                 inline.unexamined > 0
-                  ? `${inline.unexamined} turns have not been checked yet — ` +
+                  ? `${inline.unexamined} turns have not been checked yet - ` +
                     'the first run checks them, then moves what it finds'
                   : 'Moves base64 images out of the stored text into the image store',
               // Enabled while anything is unexamined, because the answer is not
-              // yet known — and disabled only when it IS known to be zero. An
+              // yet known - and disabled only when it IS known to be zero. An
               // item that comes and goes is one you cannot learn the place of.
               enabled: inlineImagesWorthMoving(inline),
               click: command('moveInlineImages'),
@@ -512,7 +533,7 @@ const createWindow = () => {
             { type: 'separator' },
             {
               // Same opening prompt AND same start instant. The prompt alone is
-              // ambiguous, which is why grouping is manual — but two separate
+              // ambiguous, which is why grouping is manual - but two separate
               // asks do not land on the same second, and 670 groups in this
               // archive were the same conversation imported twice.
               label:
@@ -521,7 +542,7 @@ const createWindow = () => {
                   : 'Fold threads imported twice',
               enabled: sameInstant > 0,
               toolTip:
-                'Folds threads that share an opening prompt AND the same start instant — ' +
+                'Folds threads that share an opening prompt AND the same start instant - ' +
                 'the same conversation stored twice. Keeps the one with a folder or a ' +
                 'hand-typed title, else the fullest. Groups that start at DIFFERENT ' +
                 'instants are separate asks and are left alone. Undoable.',
@@ -551,8 +572,8 @@ const createWindow = () => {
               enabled: husks > 0,
               toolTip:
                 'An empty thread that shares an opening prompt with a thread that has ' +
-                'content holds nothing of its own — no turns, no images, no records, no ' +
-                'link — so folding it in cannot lose anything. Undoable.',
+                'content holds nothing of its own - no turns, no images, no records, no ' +
+                'link - so folding it in cannot lose anything. Undoable.',
               click: command('foldEmpty'),
             },
             {
@@ -560,6 +581,38 @@ const createWindow = () => {
               click: command('checkCopies'),
             },
             { label: 'Show link failures', click: command('linkFailures') },
+          ],
+        },
+        {
+          label: 'MCP',
+          submenu: [
+            {
+              label: 'Enable MCP server',
+              type: 'checkbox',
+              checked: mcpServer !== null,
+              toolTip:
+                `Lets an agent on this machine read the archive at 127.0.0.1:${MCP_PORT}. ` +
+                'What it reads is sent to its model provider.',
+              click: (item) => {
+                const userData = app.getPath('userData');
+                const enabled = item.checked;
+                setMcpRunning(enabled)
+                  .then(() => writeMcpConfig(userData, { ...readMcpConfig(userData), enabled }))
+                  .catch(mcpFailed)
+                  .finally(buildMenu);
+              },
+            },
+            {
+              label: 'Copy the Claude Code setup command',
+              enabled: mcpServer !== null,
+              click: () => {
+                const { token } = readMcpConfig(app.getPath('userData'));
+                clipboard.writeText(
+                  `claude mcp add --transport http notebook http://127.0.0.1:${MCP_PORT}/mcp ` +
+                    `--header "Authorization: Bearer ${token}"`,
+                );
+              },
+            },
           ],
         },
         {
@@ -590,7 +643,7 @@ const createWindow = () => {
             {
               // Where a version belongs. It spent a while in the toolbar, which
               // is permanent chrome answering a question asked about once a day
-              // — in a window where the scarce thing is vertical space for the
+              // - in a window where the scarce thing is vertical space for the
               // archive itself.
               label: 'About AI Chat Notebook',
               click: () => {
@@ -602,8 +655,8 @@ const createWindow = () => {
                 const detail = [
                   `Build: ${__BUILD_ID__}`,
                   __DEBUG_BUILD__
-                    ? 'Debug build — remote debugging is ON, and the embedded panel holds a live signed-in Google session.'
-                    : 'Release build — remote debugging is off unless asked for explicitly.',
+                    ? 'Debug build - remote debugging is ON, and the embedded panel holds a live signed-in Google session.'
+                    : 'Release build - remote debugging is off unless asked for explicitly.',
                   '',
                   `Archive: ${path.join(app.getPath('userData'), 'notebook.sqlite')}`,
                   `Images: ${path.join(app.getPath('userData'), 'assets')}`,
@@ -630,7 +683,7 @@ const createWindow = () => {
    * background, once.
    *
    * The flag exists so "how many turns hold base64" is an index lookup instead
-   * of a scan of 780MB on the main thread — that scan was the ten seconds of
+   * of a scan of 780MB on the main thread - that scan was the ten seconds of
    * dead window on launch. But a flag nobody has computed answers 0, so until
    * this ran the menu could not name the number at all, and the only thing that
    * would compute it was the repair the number was meant to help you decide
@@ -638,7 +691,7 @@ const createWindow = () => {
    *
    * Deliberately NOT on the startup path. It begins five seconds after the
    * window is up, takes fifty rows at a time, and yields for 50ms between
-   * slices — node:sqlite is synchronous, so a slice IS a block, and the size of
+   * slices - node:sqlite is synchronous, so a slice IS a block, and the size of
    * the slice is the size of the stall. Around two minutes of low-priority work
    * on a real archive, after which the flag is permanent and this never runs
    * again.
@@ -675,7 +728,7 @@ const createWindow = () => {
     sendStatus({ connected: true, ...nav });
   };
   aiModeView.webContents.on('did-finish-load', sendNavState);
-  // AI Mode rewrites its own URL without a page load — that is how mtid
+  // AI Mode rewrites its own URL without a page load - that is how mtid
   // appears when a thread is opened. Without this the address display would
   // sit on the landing URL forever and look broken.
   aiModeView.webContents.on('did-navigate', sendNavState);
@@ -684,7 +737,7 @@ const createWindow = () => {
     'did-fail-load',
     (_event, _code, errorDescription, _url, isMainFrame) => {
       // did-fail-load fires for any failed resource (ads, trackers, fonts,
-      // subframes), not just the page itself — only surface this as a real
+      // subframes), not just the page itself - only surface this as a real
       // failure when the main frame is what failed.
       if (!isMainFrame) return;
       sendStatus({ connected: false, error: errorDescription });
@@ -694,13 +747,17 @@ const createWindow = () => {
 
 app.on('ready', () => {
   initDb(app.getPath('userData'));
-  // Idempotent, and only when explicitly asked for — lets the tree, the
+  // Idempotent, and only when explicitly asked for - lets the tree, the
   // reader and the image path be exercised before the harvester exists.
   if (process.env.NOTEBOOK_DEV_SEED) {
     seedDevData();
   }
   registerIpcHandlers();
-  createWindow();
+  // Before the window, so the menu's first build shows the right checkbox.
+  const started = readMcpConfig(app.getPath('userData')).enabled
+    ? setMcpRunning(true).catch(mcpFailed)
+    : Promise.resolve();
+  started.then(createWindow);
 });
 
 app.on('window-all-closed', () => {
