@@ -5,7 +5,7 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  # On-demand Windows builds without needing a push or a PR — this is how you
+  # On-demand Windows builds without needing a push or a PR - this is how you
   # get an installer for a work-in-progress branch.
   workflow_dispatch:
 
@@ -79,7 +79,7 @@ jobs:
         run: docker compose run --rm dev npm run check:inline
 
       # The reader's image de-duplication has a branch that DELETES an <img>, so
-      # a wrong rule loses pictures silently — the one failure this archive
+      # a wrong rule loses pictures silently - the one failure this archive
       # exists to prevent. Both real shapes are covered, including the copy that
       # must be kept.
       - name: Check reader sanitising
@@ -97,8 +97,8 @@ jobs:
       - name: Check the export's date pattern
         run: docker compose run --rm dev npm run check:dates
 
-      # Against the export's real markup. The blocks an answer is made of — code,
-      # headings, lists, tables — are siblings of its paragraphs, and a splitter
+      # Against the export's real markup. The blocks an answer is made of - code,
+      # headings, lists, tables - are siblings of its paragraphs, and a splitter
       # that walked only the paragraphs dropped every one of them without a
       # trace: 3032 code blocks in a single export.
       - name: Check turn splitting
@@ -124,13 +124,13 @@ jobs:
 
   build-windows:
     # electron-builder cross-builds its deb and rpm targets from Linux, but
-    # not NSIS — that needs a real Windows host. (Established the hard way on
+    # not NSIS - that needs a real Windows host. (Established the hard way on
     # PromptLoom; see ../sprite-manager/README.md.) Hence a separate runner
     # rather than a matrix entry.
     runs-on: windows-latest
     permissions:
       # write, so an installer can be attached to a prerelease when the artifact
-      # store will not take it — see "Publish to the rolling prerelease".
+      # store will not take it - see "Publish to the rolling prerelease".
       contents: write
       pull-requests: write
       # Needed for the cosign dry run below to mint a Fulcio cert via OIDC.
@@ -157,7 +157,7 @@ jobs:
         shell: bash
         run: echo "sha_short=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
 
-      # post-comment: false — this action's own PR comment and RELEASE-label
+      # post-comment: false - this action's own PR comment and RELEASE-label
       # side effects belong to release-please-preview.yml. Here we only want
       # the predicted version, to name this PR's build artifact.
       - name: Predict next version
@@ -170,7 +170,7 @@ jobs:
 
       # The action above leaves the working tree on its own synthetic
       # preview-merge branch (or, if simulating the merge failed, on unmerged
-      # master) in order to compute the prediction — restore the PR's own head
+      # master) in order to compute the prediction - restore the PR's own head
       # commit, which that action already fetched into this local branch, so
       # the build below builds the PR's real changes rather than whatever the
       # action happened to leave checked out.
@@ -181,15 +181,15 @@ jobs:
 
       # Pull-request builds ship with remote debugging on by default, because
       # they exist to be driven and inspected and a flag you have to remember
-      # every launch defeats that. Releases are built WITHOUT this — see
-      # release.yml — so there it stays an explicit opt-in, which is the consent
+      # every launch defeats that. Releases are built WITHOUT this - see
+      # release.yml - so there it stays an explicit opt-in, which is the consent
       # for an unauthenticated endpoint in front of a signed-in Google session.
       # The window title says DEBUG BUILD so one is never mistaken for the other.
       #
       # NOTEBOOK_BUILD_ID is the same label the artifact is renamed to further
       # down, computed here because it has to be baked in BEFORE packaging.
       # Without it the app could only report package.json's version, which for a
-      # PR build names a version nobody has on disk — the installer says
+      # PR build names a version nobody has on disk - the installer says
       # 0.4.0-rc13 while package.json still says 0.3.0.
       - name: Package Windows installer
         run: npm run make
@@ -210,7 +210,7 @@ jobs:
       - uses: sigstore/cosign-installer@v3
 
       # This PR build never becomes a real release, so there is nothing to
-      # attach the signature to — it exists purely to prove the keyless
+      # attach the signature to - it exists purely to prove the keyless
       # sign/verify invocation used in release.yml actually works against a
       # real installer file before that (otherwise CI-unverifiable) step runs
       # for real.
@@ -224,7 +224,7 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             "$EXE_PATH"
 
-      # Only meaningful for PR builds with a predicted release — plain pushes
+      # Only meaningful for PR builds with a predicted release - plain pushes
       # to master (already merged, nothing to preview) and PRs with no
       # releasable change keep the plain glob path below instead.
       - name: Rename build artifact to the predicted version
@@ -243,7 +243,7 @@ jobs:
       # Artifact storage has a hard account quota, and a day of iteration fills
       # it: twenty 99MB installers. The failure then lands on the upload step of
       # an otherwise green build and no binary comes out for the six to twelve
-      # hours GitHub takes to recalculate usage — which is exactly the moment a
+      # hours GitHub takes to recalculate usage - which is exactly the moment a
       # fix is wanted.
       #
       # Release assets are not charged against that quota. So the installer also
@@ -256,8 +256,8 @@ jobs:
       # It was gated on pull_request, which made workflow_dispatch useless for
       # the one thing it exists for: getting an installer for a work-in-progress
       # branch. GitHub failed to dispatch the pull_request workflows for one
-      # push — Build never appeared and release-please-preview reported
-      # startup_failure — so the branch was rebuilt by hand, and the build
+      # push - Build never appeared and release-please-preview reported
+      # startup_failure - so the branch was rebuilt by hand, and the build
       # succeeded and published nothing.
       #
       # The PR number is not in the event payload on a dispatch, so it is looked
@@ -282,7 +282,7 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --prerelease \
             --target "$GITHUB_SHA" \
-            --title "PR #${PR} — latest build" \
+            --title "PR #${PR} - latest build" \
             --notes "Rolling build of this pull request. Replaced on every push; not a release."
           gh release upload "$TAG" "$EXE" --clobber
 
@@ -291,7 +291,7 @@ jobs:
       # retention-days below bounds how LONG an artifact lives, not how many
       # exist at once: twenty pushes in a day is twenty live artifacts of ~99MB
       # inside a three-day window. Measured, that had reached 27 artifacts and
-      # ~2.7GB of a 10GB account quota — and a full quota makes the upload step
+      # ~2.7GB of a 10GB account quota - and a full quota makes the upload step
       # fail, which continue-on-error then swallows. The evidence it had already
       # been happening: after a first pass at this ran AFTER the upload, the one
       # surviving artifact was four days old, because every build since had
@@ -327,7 +327,7 @@ jobs:
             if gh api -X DELETE "repos/$REPO/actions/artifacts/$id" >/dev/null 2>&1; then
               echo "  deleted $name"
             else
-              echo "  could not delete $name — already gone?"
+              echo "  could not delete $name - already gone?"
             fi
           done < live.tsv
 
@@ -339,14 +339,14 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          # `name` is ignored by the action whenever archive: false — the
+          # `name` is ignored by the action whenever archive: false - the
           # artifact takes the name of the file it is given instead, so the
           # rename step above (when it ran) is what actually names this.
           name: windows-installer
           path: ${{ steps.artifact_names.outputs.exe_path || 'dist/*.exe' }}
           # Three days, not fourteen. A 99MB installer per push filled the
-          # account's 10GB artifact quota in a single day of iteration — twenty
-          # builds — and the failure lands on the upload step of an otherwise
+          # account's 10GB artifact quota in a single day of iteration - twenty
+          # builds - and the failure lands on the upload step of an otherwise
           # green build, which reads as a broken build rather than a full disk.
           # These exist to be installed within minutes of being made.
           retention-days: 3
@@ -363,14 +363,14 @@ jobs:
           LABEL_SUFFIX="${{ steps.artifact_names.outputs.version_tag || steps.vars.outputs.sha_short }}"
           ARTIFACT_URL="${{ steps.upload-installer.outputs.artifact-url }}"
           # An empty url means the upload failed, and it fails whenever the
-          # artifact quota's accounting says full — which it can for 6-12 hours
+          # artifact quota's accounting says full - which it can for 6-12 hours
           # after the store has actually been emptied. A comment linking an empty
           # url reads as "here is your build" and goes nowhere; the prerelease has
           # the same installer and was never affected.
           if [ -n "$ARTIFACT_URL" ]; then
             LINK="- [ai-chat-notebook-installer-${LABEL_SUFFIX}]($ARTIFACT_URL)"
           else
-            LINK="- the artifact store would not take it (quota) — [get it from the rolling prerelease](https://github.com/${{ github.repository }}/releases/tag/pr-${{ github.event.pull_request.number }}-latest)"
+            LINK="- the artifact store would not take it (quota) - [get it from the rolling prerelease](https://github.com/${{ github.repository }}/releases/tag/pr-${{ github.event.pull_request.number }}-latest)"
           fi
           gh pr comment "${{ github.event.pull_request.number }}" --body "Windows build ready for \`${{ steps.vars.outputs.sha_short }}\`:
           $LINK"
