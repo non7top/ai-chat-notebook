@@ -67,6 +67,11 @@ The seed also reads its own work back through the same functions the UI calls
 and prints a `[Notebook] dev seed:` summary, including a check that the folder
 cycle guard rejects a self-nesting move.
 
+## Portable build
+
+Releases also carry `AI Chat Notebook-Portable-<version>.exe`, which runs without
+installing. It reads the same data directory as the installed build.
+
 ## Development
 
 All tooling runs in disposable Docker containers - nothing needs to be

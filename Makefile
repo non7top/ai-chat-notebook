@@ -63,7 +63,7 @@ check: ## Every check script, the same set CI runs
 	$(COMPOSE) run --rm dev npm run check:cdp-proxy
 	$(COMPOSE) run --rm dev npm run check:not-debug
 
-win: build install-win ## Windows NSIS installer, via wine
+win: build install-win ## Windows installer and portable exe, via wine
 	@# WINEPREFIX (Dockerfile.win) points at /cache/wine/prefix, a subdirectory
 	@# that does not exist in a fresh win_cache volume - only its sticky-1777
 	@# parent /cache/wine does, owned by root from the image. Pre-create the

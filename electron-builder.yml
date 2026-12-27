@@ -19,11 +19,16 @@ files:
 afterPack: scripts/afterPack.cjs
 
 win:
-  target: nsis
-  artifactName: '${productName}-Setup-${version}.${ext}'
+  target:
+    - nsis
+    - portable
 nsis:
+  artifactName: '${productName}-Setup-${version}.${ext}'
   oneClick: false
   allowToChangeInstallationDirectory: true
+# Same userData directory as the installed build, so both see one archive.
+portable:
+  artifactName: '${productName}-Portable-${version}.${ext}'
 
 linux:
   target:
