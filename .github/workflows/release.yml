@@ -66,9 +66,8 @@ jobs:
   release:
     needs: check-release-tag
     if: needs.check-release-tag.outputs.tag != ''
-    # NSIS needs a real Windows host; electron-builder cross-builds deb/rpm
-    # from Linux but not this.
-    runs-on: windows-latest
+    # Cross-built from Linux under wine, the same image `make win` uses.
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       # Keyless cosign signing exchanges this job's OIDC token for a
@@ -82,13 +81,14 @@ jobs:
           # tag itself, so a release-process fix actually takes effect.
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.workflow_run.head_sha }}
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      # The container has to own what it writes into the checkout.
+      - name: Match the container user to the runner
+        run: |
+          echo "DOCKER_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "DOCKER_GID=$(id -g)" >> "$GITHUB_ENV"
 
       - name: Install dependencies
-        run: npm ci
+        run: docker compose run --rm win npm ci
 
       # Guards the failure mode that shipped a dead v0.1.0 installer:
       # electron-vite externalizes package.json dependencies by default, and
@@ -96,15 +96,18 @@ jobs:
       # in the bundle crashes the installed app at startup. Runs before
       # publish so a broken bundle never reaches a release.
       - name: Build and check bundle externals
-        run: npm run build
-      - run: npm run check:bundle
+        run: docker compose run --rm win npm run build
+      - run: docker compose run --rm win npm run check:bundle
       # Asks the artifact rather than trusting that this workflow simply never
       # sets NOTEBOOK_DEBUG_BUILD. One copied step or inherited environment and
       # a release would ship listening on an unauthenticated port.
-      - run: npm run check:not-debug
+      - run: docker compose run --rm win npm run check:not-debug
 
       - name: Publish (build installer + create GitHub release)
-        run: npm run publish
+        run: >-
+          docker compose run --rm -e GH_TOKEN -e GITHUB_TOKEN win
+          sh -c 'mkdir -p "$WINEPREFIX" &&
+          npx electron-builder --win --publish always'
         env:
           # electron-builder's GitHub publisher reads GH_TOKEN specifically
           # (not GITHUB_TOKEN, which was electron-forge's convention) - set
