@@ -1,7 +1,7 @@
 appId: com.non7top.aichatnotebook
 productName: AI Chat Notebook
 # electron-builder lowercases the executable name on Linux by default unless
-# pinned explicitly — set it so scripts/afterPack.cjs (and anyone launching
+# pinned explicitly - set it so scripts/afterPack.cjs (and anyone launching
 # the unpacked binary) can rely on the same name across platforms.
 executableName: AIChatNotebook
 directories:
@@ -9,7 +9,7 @@ directories:
   buildResources: build
 
 # electron-vite already bundles everything main/preload/renderer need (see
-# electron.vite.config.ts) — nothing under node_modules is required at
+# electron.vite.config.ts) - nothing under node_modules is required at
 # runtime, so files is deliberately narrow instead of electron-builder's
 # node_modules-including default.
 files:
@@ -19,11 +19,16 @@ files:
 afterPack: scripts/afterPack.cjs
 
 win:
-  target: nsis
-  artifactName: '${productName}-Setup-${version}.${ext}'
+  target:
+    - nsis
+    - portable
 nsis:
+  artifactName: '${productName}-Setup-${version}.${ext}'
   oneClick: false
   allowToChangeInstallationDirectory: true
+# Same userData directory as the installed build, so both see one archive.
+portable:
+  artifactName: '${productName}-Portable-${version}.${ext}'
 
 linux:
   target:
@@ -43,5 +48,5 @@ publish:
   # skips every asset upload if a release of a different type already exists
   # for the tag. release-please creates a normal (non-draft) release before
   # the publish workflow runs, so without this the release ships empty.
-  # (Learned the hard way on PromptLoom v2.0.0 — see ../sprite-manager/README.md.)
+  # (Learned the hard way on PromptLoom v2.0.0 - see ../sprite-manager/README.md.)
   releaseType: release
