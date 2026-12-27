@@ -2,15 +2,15 @@
 
 A local archive and organizer for Google Search **AI Mode** conversations
 (`google.com/search?udm=50`). Google's own history is a flat, unnamed,
-newest-first list that is prunable and subject to an auto-delete window — this
+newest-first list that is prunable and subject to an auto-delete window - this
 app pulls those conversations into a **complete offline copy (text and
 images)**, lets them be named and filed into a folder tree by hand, and lets
 any saved conversation be **resumed** in an embedded browser panel, with the
 new turns saving straight back.
 
 See [project.md](project.md) for the original brief, and
-[docs/GLOSSARY.md](docs/GLOSSARY.md) for what the words mean — thread, entry,
-link, reading, orphan — since several of them name things that look alike and
+[docs/GLOSSARY.md](docs/GLOSSARY.md) for what the words mean - thread, entry,
+link, reading, orphan - since several of them name things that look alike and
 behave differently.
 
 The archive is the point, not a cache: once a conversation is here it should
@@ -19,18 +19,18 @@ render fully with the network off.
 ## How it works
 
 - An embedded browser panel (Electron `WebContentsView`) on a persistent
-  session holds your Google login — you sign in by hand once per machine.
+  session holds your Google login - you sign in by hand once per machine.
 - A harvester walks the AI Mode history panel and stores each conversation:
   turns as text plus a sanitised HTML snapshot, with every image downloaded
   locally and the HTML rewritten to point at the local copies.
 - You organize by hand: nested folders, one folder per chat, drag to reparent.
 - Pick a folder and start a new conversation in it, or hit **Resume** on a
-  saved one — either way the panel navigates to the real page and live capture
+  saved one - either way the panel navigates to the real page and live capture
   files the result into that folder.
 - Google sometimes surfaces one conversation as two threads; likely duplicates
   are flagged for a manual, undoable merge rather than collapsed automatically.
 
-This is deliberately built as a second [PromptLoom](../sprite-manager) — same
+This is deliberately built as a second [PromptLoom](../sprite-manager) - same
 Electron + React + `node:sqlite` stack and the same
 embedded-view-with-persisted-session approach, which that project already
 proved out against a hostile third-party page.
@@ -69,7 +69,7 @@ cycle guard rejects a self-nesting move.
 
 ## Development
 
-All tooling runs in disposable Docker containers — nothing needs to be
+All tooling runs in disposable Docker containers - nothing needs to be
 installed on the host.
 
 First, tell the container which user to run as, so files it writes into the
@@ -81,7 +81,7 @@ printf 'DOCKER_UID=%s\nDOCKER_GID=%s\n' "$(id -u)" "$(id -g)" > .env
 
 `.env` is gitignored and machine-local. Skipping this step is not cosmetic:
 the container would fall back to uid 1000, and a mismatched uid leaves files
-in the checkout that you cannot rewrite — which is how a root-owned
+in the checkout that you cannot rewrite - which is how a root-owned
 `package-lock.json` once broke `pre-commit`'s `end-of-file-fixer` and blocked
 committing entirely. (Compose reads `DOCKER_UID` from the environment or
 `.env`. Note bash's own `$UID` is a shell variable and is *not* exported, so
@@ -97,8 +97,8 @@ docker compose run --rm dev npm run build
 
 npm's cache and Electron's ~100MB binary live in a named `cache` volume, so
 they survive across the throwaway containers. If you ever change the container
-user, remove the volumes so they are re-created with the new ownership —
-`docker compose down -v` — since a named volume takes its permissions from the
+user, remove the volumes so they are re-created with the new ownership -
+`docker compose down -v` - since a named volume takes its permissions from the
 image at first use and keeps them thereafter.
 
 To run the app itself, Electron needs a display. On Linux, forward your X
@@ -115,7 +115,7 @@ Under pure headless Xvfb the app boots fine against a trivial page:
 docker compose run --rm -e NOTEBOOK_AI_MODE_URL=about:blank dev xvfb-run -a npx electron .
 ```
 
-Expect that to stop being true once the real Google page loads — PromptLoom hit
+Expect that to stop being true once the real Google page loads - PromptLoom hit
 exactly this, with Chromium's GPU process crashing on the live JS-heavy page
 under Xvfb while running fine with a forwarded X server. Google Search is
 heavier still. Use the X11-forwarding setup for anything touching the live page.
@@ -127,7 +127,7 @@ to the app.
 
 Right-click "Inspect Element" does not reach into a `WebContentsView`, and the
 default "Toggle Developer Tools" menu role only targets the window's own web
-contents. Use **Debug → Open AI Mode DevTools** in the app menu — that is the
+contents. Use **Debug → Open AI Mode DevTools** in the app menu - that is the
 only way to see console output from injected scripts or to run diagnostic JS
 against the real page.
 
@@ -137,7 +137,7 @@ The harvester is blocked on knowing the real page structure, and none of it
 should be guessed. `scripts/recon-aimode.js` is a read-only probe for that:
 open **Debug → Open AI Mode DevTools** while signed in and looking at your
 conversation history, paste the script into that console, and it prints (and
-copies) a JSON summary — candidate history controls, repeated `data-*`
+copies) a JSON summary - candidate history controls, repeated `data-*`
 attributes that could carry a stable thread id, conversation-looking links,
 turn containers with their ancestor chains, and image hosts with their
 lazy-loading attributes.
@@ -152,7 +152,7 @@ with `--devtools-port=9222` and:
 docker compose run --rm recon node scripts/cdp-recon.mjs
 ```
 
-It evaluates in **every** execution context, not just the main frame —
+It evaluates in **every** execution context, not just the main frame -
 whether AI Mode renders its history in a subframe is one of the unknowns being
 probed, and a main-frame-only evaluate would report "found nothing" for a page
 that is actually full of content one frame down, indistinguishable from having
@@ -161,14 +161,14 @@ the wrong selectors.
 Note the `recon` service, not `dev`: it shares the host's network namespace.
 A normal container has its own, so `127.0.0.1` inside it is the container
 rather than the host, and a debugging port on the host's loopback is invisible
-(verified — `dev` gets connection-refused where `recon` succeeds). Host
+(verified - `dev` gets connection-refused where `recon` succeeds). Host
 networking is confined to this one service because it also removes the
 isolation that makes the default safe.
 
 ### Reaching a Windows app's port from WSL
 
 Chromium binds the debugging port to `127.0.0.1`, and under WSL's default NAT
-networking that is a *different* loopback from the Windows host's — WSL sits on
+networking that is a *different* loopback from the Windows host's - WSL sits on
 its own interface with the host as gateway, so it can reach ports bound to the
 host's LAN address but never one bound only to the host's loopback.
 
@@ -177,21 +177,21 @@ appears on WSL's own `127.0.0.1:9222` and the command above works unchanged.
 Avoid `netsh portproxy` onto `0.0.0.0`: that publishes an unauthenticated CDP
 endpoint controlling a logged-in Google session to the whole network.
 
-Alternatively, skip the networking entirely and run the app inside WSL —
-`/mnt/wslg` provides a display, so `npm start` works — at the cost of signing
+Alternatively, skip the networking entirely and run the app inside WSL -
+`/mnt/wslg` provides a display, so `npm start` works - at the cost of signing
 into Google again in that instance.
 
 ### Remote debugging (CDP)
 
-For driving the app from outside — including inspecting the live AI Mode page
-without sitting at the machine — start it with a debugging port:
+For driving the app from outside - including inspecting the live AI Mode page
+without sitting at the machine - start it with a debugging port:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\AIChatNotebook\AIChatNotebook.exe" --devtools-port=9222
 ```
 
 `$env:LOCALAPPDATA` resolves the user's own profile, so never spell out a
-`C:\Users\<name>` path — it is wrong for everyone but the person who wrote it.
+`C:\Users\<name>` path - it is wrong for everyone but the person who wrote it.
 
 `nsis.allowToChangeInstallationDirectory` is on, so that location is only the
 default. Find the real one rather than assuming:
@@ -207,7 +207,7 @@ Two things that make the obvious version of the launch command fail:
   `executableName`, and NSIS derives the install directory from that rather
   than from `productName`. This section previously documented a directory
   *with* spaces, reasoned from `productName` in the config instead of from an
-  actual install. Read it off a real install — the packed NSIS script is not
+  actual install. Read it off a real install - the packed NSIS script is not
   visible to `strings` on the installer, so the config is not a substitute.
 - PowerShell needs the `&` call operator. Without it a quoted path is parsed
   as a string expression rather than a command, and `--devtools-port=9222`
@@ -224,12 +224,12 @@ appears as its own page target alongside the app's own UI.
 Two things that are easy to lose an hour to:
 
 - **The port is bound to loopback only**, and that is left that way on purpose.
-  Reaching it from another machine means forwarding it deliberately —
+  Reaching it from another machine means forwarding it deliberately -
   `ssh -L 9222:127.0.0.1:9222 user@host`, Tailscale, or similar.
 - **It is completely unauthenticated.** There is no token and no prompt. Anyone
   who reaches that port has full control of a browser holding a live, logged-in
   Google session, which is strictly worse than leaking a password. Do not put it
-  on a public interface, and turn it off when you are done — it is opt-in for
+  on a public interface, and turn it off when you are done - it is opt-in for
   exactly this reason.
 
 `--remote-allow-origins=*` is set automatically alongside the port: since
@@ -244,7 +244,7 @@ docker compose run --rm -e NOTEBOOK_AI_MODE_URL=about:blank dev \
   xvfb-run -a scripts/smoke-devtools.sh 9222
 ```
 
-It should list two `page` targets — the embedded panel and the app's own UI.
+It should list two `page` targets - the embedded panel and the app's own UI.
 The `Failed to shutdown` line it prints at the end is the script killing
 Electron, not a fault.
 
@@ -253,27 +253,27 @@ Electron, not a fault.
 Kept deliberately short.
 
 Runtime:
-- `react`, `react-dom` — the sidebar UI
-- `electron-context-menu` — Electron shows no right-click menu anywhere by
+- `react`, `react-dom` - the sidebar UI
+- `electron-context-menu` - Electron shows no right-click menu anywhere by
   default; this adds the standard cut/copy/paste/inspect-element menu
 
 Storage uses Node's built-in `node:sqlite`, so there is no SQLite dependency.
 Electron 43's bundled SQLite **does** include FTS5 (verified at runtime, and
-re-probed on every boot — see the `FTS5 available` log line, since an Electron
+re-probed on every boot - see the `FTS5 available` log line, since an Electron
 upgrade could flip it and silently downgrade search to the `LIKE` path).
 
 Dev/build:
-- `electron`, `electron-vite`, `electron-builder`, `@electron/fuses` — build,
+- `electron`, `electron-vite`, `electron-builder`, `@electron/fuses` - build,
   package and publish. `@electron/fuses` is applied via
   `scripts/afterPack.cjs`, since electron-builder has no built-in fuses support.
-- `vite`, `@vitejs/plugin-react` — bundling, driven by `electron.vite.config.ts`
-- `typescript`, `@types/*` — type-checking
-- `@biomejs/biome` — linting (formatter and import-sorting deliberately off)
+- `vite`, `@vitejs/plugin-react` - bundling, driven by `electron.vite.config.ts`
+- `typescript`, `@types/*` - type-checking
+- `@biomejs/biome` - linting (formatter and import-sorting deliberately off)
 
 The build tooling choices (electron-vite over electron-forge's Vite plugin, the
 `electron-vite@6.0.0-beta.1` pin for `vite@^8`, and
 `publish.releaseType: release` in `electron-builder.yml`) are all carried over
-from PromptLoom, where each one was arrived at the hard way — see
+from PromptLoom, where each one was arrived at the hard way - see
 [../sprite-manager/README.md](../sprite-manager/README.md#build-tooling--known-hurdles)
 for the reasoning rather than rediscovering it.
 
@@ -311,13 +311,13 @@ Both the PR build and the release build run `npm run check:bundle` against the
 packaged bundle. That guard exists because v0.1.0 shipped an installer that
 could not start: electron-vite had externalized `electron-context-menu` to a
 bare `require()`, and `electron-builder.yml` ships no `node_modules`. Lint,
-type-check and running from a dev checkout all pass in that state — only the
-installed app fails — so the check is the only thing standing between that
+type-check and running from a dev checkout all pass in that state - only the
+installed app fails - so the check is the only thing standing between that
 class of bug and a release.
 
 ### Known hurdles
 
-Inherited from PromptLoom, where each was found the hard way — see
+Inherited from PromptLoom, where each was found the hard way - see
 [../sprite-manager/README.md](../sprite-manager/README.md#build-tooling--known-hurdles):
 
 - `release.yml` triggers on `workflow_run`, not `push: tags`. GitHub does not
@@ -326,7 +326,7 @@ Inherited from PromptLoom, where each was found the hard way — see
   run.
 - `publish.releaseType: release` is pinned in `electron-builder.yml`.
   electron-builder defaults to *draft* releases and silently skips every asset
-  upload when a release of a different type already exists for the tag — which
+  upload when a release of a different type already exists for the tag - which
   it always does here, since release-please created it first. The failure mode
   is a release with no installer attached and only a log line to show why.
 - `release.yml` has a `workflow_dispatch` escape hatch to rebuild and publish
@@ -341,7 +341,7 @@ docker compose run --rm dev npm run make
 ```
 
 That produces Linux deb/rpm. The Windows NSIS installer cannot be cross-built
-from Linux — electron-builder cross-builds its deb and rpm targets happily, but
+from Linux - electron-builder cross-builds its deb and rpm targets happily, but
 NSIS needs a real Windows host, so CI builds it on a `windows-latest` runner
 (see `.github/workflows/build.yml`). There is no wine path here; use CI.
 
