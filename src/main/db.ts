@@ -959,6 +959,62 @@ export function listChats(scope: ChatScope): ChatSummary[] {
   ).map(toSummary);
 }
 
+export function searchChats(
+  query: string,
+  limit: number,
+): { id: number; title: string; startedAt: string | null; snippet: string | null }[] {
+  // SQLite's LOWER and LIKE fold ASCII only, and this archive is not all ASCII.
+  db.function('ulower', { deterministic: true }, (value) => String(value ?? '').toLowerCase());
+  const needle = query.toLowerCase();
+  return db
+    .prepare(
+      `SELECT c.id, ${CHAT_TITLE_SQL} AS title, c.started_at AS startedAt,
+              (SELECT SUBSTR(m.text, MAX(INSTR(ulower(m.text), ?1) - 80, 1), 240)
+                 FROM messages m
+                WHERE m.chat_id = c.id AND INSTR(ulower(m.text), ?1) > 0
+                ORDER BY m.seq LIMIT 1) AS snippet
+         FROM chats c
+        WHERE c.merged_into IS NULL
+          AND (INSTR(ulower(${CHAT_TITLE_SQL}), ?1) > 0 OR snippet IS NOT NULL)
+        ORDER BY CAST(strftime('%s', c.started_at) AS INTEGER) DESC
+        LIMIT ?2`,
+    )
+    .all(needle, limit) as unknown as {
+    id: number;
+    title: string;
+    startedAt: string | null;
+    snippet: string | null;
+  }[];
+}
+
+export interface ImageRef {
+  id: number;
+  turn: number | null;
+  kind: string | null;
+  mime: string;
+  bytes: number;
+}
+
+/** A conversation's images, without the small 'other' ones that are page furniture. */
+export function listChatImages(chatId: number): ImageRef[] {
+  return db
+    .prepare(
+      `SELECT a.id, m.seq AS turn, a.kind, a.mime, a.bytes
+         FROM assets a LEFT JOIN messages m ON m.id = a.message_id
+        WHERE a.chat_id = ? AND NOT (COALESCE(a.kind, '') = 'other' AND a.bytes < 4096)
+        ORDER BY m.seq, a.id`,
+    )
+    .all(chatId) as unknown as ImageRef[];
+}
+
+/** Null when unknown, or when the stored path points outside the image store. */
+export function getImageFile(id: number): { path: string; mime: string; bytes: number } | null {
+  const row = db
+    .prepare('SELECT local_path AS path, mime, bytes FROM assets WHERE id = ?')
+    .get(id) as unknown as { path: string; mime: string; bytes: number } | undefined;
+  return row && assetHrefFor(row.path) ? row : null;
+}
+
 export function getChat(id: number): ChatDetail | null {
   const row = db
     .prepare(`${CHAT_SUMMARY_SQL} WHERE c.id = ?`)

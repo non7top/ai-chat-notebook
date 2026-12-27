@@ -61,6 +61,7 @@ check: ## Every check script, the same set CI runs
 	$(COMPOSE) run --rm dev npm run check:rewrite
 	$(COMPOSE) run --rm dev npm run check:fingerprint
 	$(COMPOSE) run --rm dev npm run check:cdp-proxy
+	$(COMPOSE) run --rm dev npm run check:mcp
 	$(COMPOSE) run --rm dev npm run check:not-debug
 
 win: build install-win ## Windows NSIS installer, via wine
