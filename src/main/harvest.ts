@@ -1131,6 +1131,7 @@ export async function captureFromEntryLink(entryId: number): Promise<LinkCapture
     throw new Error('This entry has no link - Lens searches and blank records carry none.');
   }
 
+  showAiModePanel();
   await navigateAiMode(entry.href);
   // Asked what the page IS before waiting for what it should contain. Google
   // answers these links with its own error page often enough to matter, and that
